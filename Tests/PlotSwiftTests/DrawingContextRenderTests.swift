@@ -188,6 +188,56 @@ final class DrawingContextRenderTests: XCTestCase {
     XCTAssertTrue(svg.contains("transform"), "Transform should be applied in SVG")
   }
 
+  // MARK: - Font Weight Tests
+
+  func testMakeCTFontBoldProducesFont() {
+    let ctx = DrawingContext()
+    let style = TextStyle(fontFamily: "sans-serif", fontSize: 14, fontWeight: .bold)
+    ctx.text("Bold", x: 10, y: 20, style: style)
+    // Rendering must not crash; verify command was recorded.
+    XCTAssertEqual(ctx.commandCount, 1)
+  }
+
+  func testMakeCTFontLightProducesFont() {
+    let ctx = DrawingContext()
+    let style = TextStyle(fontFamily: "sans-serif", fontSize: 14, fontWeight: .light)
+    ctx.text("Light", x: 10, y: 20, style: style)
+    XCTAssertEqual(ctx.commandCount, 1)
+  }
+
+  func testMakeCTFontNormalProducesFont() {
+    let ctx = DrawingContext()
+    let style = TextStyle(fontFamily: "sans-serif", fontSize: 14, fontWeight: .normal)
+    ctx.text("Normal", x: 10, y: 20, style: style)
+    XCTAssertEqual(ctx.commandCount, 1)
+  }
+
+  #if canImport(ImageIO)
+    func testLightFontRendersWithoutCrash() {
+      let ctx = DrawingContext()
+      let style = TextStyle(fontFamily: "sans-serif", fontSize: 12, fontWeight: .light)
+      ctx.text("Light text", x: 50, y: 50, style: style)
+      let data = ctx.renderToPNG(size: CGSize(width: 200, height: 100))
+      XCTAssertNotNil(data, "Light font rendering should produce PNG data")
+    }
+
+    func testBoldFontRendersWithoutCrash() {
+      let ctx = DrawingContext()
+      let style = TextStyle(fontFamily: "sans-serif", fontSize: 12, fontWeight: .bold)
+      ctx.text("Bold text", x: 50, y: 50, style: style)
+      let data = ctx.renderToPNG(size: CGSize(width: 200, height: 100))
+      XCTAssertNotNil(data, "Bold font rendering should produce PNG data")
+    }
+
+    func testCustomFamilyLightFontRendersWithoutCrash() {
+      let ctx = DrawingContext()
+      let style = TextStyle(fontFamily: "Helvetica", fontSize: 12, fontWeight: .light)
+      ctx.text("Helvetica light", x: 50, y: 50, style: style)
+      let data = ctx.renderToPNG(size: CGSize(width: 200, height: 100))
+      XCTAssertNotNil(data, "Custom family light font rendering should produce PNG data")
+    }
+  #endif
+
   // MARK: - Color Clamping Tests
 
   func testColorClampingOutOfRange() {

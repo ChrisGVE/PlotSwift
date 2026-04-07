@@ -186,19 +186,8 @@ extension DrawingContext {
   }
 
   private func makeCTFont(style: TextStyle) -> CTFont {
-    // Try to create font from specified family first
     let requestedFont = CTFontCreateWithName(
       style.fontFamily as CFString, style.fontSize, nil)
-
-    var traits: CTFontSymbolicTraits = []
-    switch style.fontWeight {
-    case .bold:
-      traits.insert(.boldTrait)
-    case .light:
-      break
-    case .normal:
-      break
-    }
 
     let baseFont: CTFont
     if style.fontFamily == "sans-serif" {
@@ -213,16 +202,34 @@ extension DrawingContext {
       baseFont = requestedFont
     }
 
-    if !traits.isEmpty {
+    switch style.fontWeight {
+    case .bold:
+      var traits: CTFontSymbolicTraits = [.boldTrait]
       if let descriptor = CTFontCopyFontDescriptor(baseFont) as CTFontDescriptor?,
         let styledDescriptor = CTFontDescriptorCreateCopyWithSymbolicTraits(
           descriptor, traits, traits)
       {
         return CTFontCreateWithFontDescriptor(styledDescriptor, style.fontSize, nil)
       }
-    }
+      return baseFont
 
-    return baseFont
+    case .light:
+      // CoreText symbolic traits do not have a light-weight variant.
+      // Use the numeric weight trait instead: -0.4 matches UIFontWeightLight.
+      let weightAttr: [CFString: Any] = [
+        kCTFontWeightTrait: -0.4 as CFNumber,
+      ]
+      let traitDict: [CFString: Any] = [kCTFontTraitsAttribute: weightAttr]
+      if let descriptor = CTFontCopyFontDescriptor(baseFont) as CTFontDescriptor? {
+        let lightDescriptor = CTFontDescriptorCreateCopyWithAttributes(
+          descriptor, traitDict as CFDictionary)
+        return CTFontCreateWithFontDescriptor(lightDescriptor, style.fontSize, nil)
+      }
+      return baseFont
+
+    case .normal:
+      return baseFont
+    }
   }
 
 }

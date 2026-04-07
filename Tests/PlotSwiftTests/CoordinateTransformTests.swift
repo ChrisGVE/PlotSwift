@@ -113,6 +113,98 @@ struct LinearTransformTests {
   }
 }
 
+// MARK: - LogTransform tests
+
+@Suite("LogTransform")
+struct LogTransformTests {
+
+  // Fixture: data x=[1,1000], y=[0.1,100] mapped to pixel rect (0,0) 300x200.
+  private let transform = LogTransform(
+    dataXRange: DataRange(min: 1, max: 1000),
+    dataYRange: DataRange(min: 0.1, max: 100),
+    pixelBounds: CGRect(x: 0, y: 0, width: 300, height: 200)
+  )
+
+  @Test("data x minimum maps to pixel left edge")
+  func xMinMapsToLeft() {
+    let (px, _) = transform.dataToPixel(x: 1, y: 1)
+    #expect(abs(px - 0) < 1e-9)
+  }
+
+  @Test("data x maximum maps to pixel right edge")
+  func xMaxMapsToRight() {
+    let (px, _) = transform.dataToPixel(x: 1000, y: 1)
+    #expect(abs(px - 300) < 1e-9)
+  }
+
+  @Test("data y minimum maps to pixel bottom (maxY)")
+  func yMinMapsToBottom() {
+    let (_, py) = transform.dataToPixel(x: 1, y: 0.1)
+    #expect(abs(py - 200) < 1e-9)
+  }
+
+  @Test("data y maximum maps to pixel top (minY)")
+  func yMaxMapsToTop() {
+    let (_, py) = transform.dataToPixel(x: 1, y: 100)
+    #expect(abs(py - 0) < 1e-9)
+  }
+
+  @Test("x=10 (log midpoint of 1–1000) maps to pixel x=100")
+  func xLogMidpointMapsToOneThird() {
+    // log10(10) = 1, span log10(1)..log10(1000) = 0..3, so 1/3 of width = 100.
+    let (px, _) = transform.dataToPixel(x: 10, y: 1)
+    #expect(abs(px - 100) < 1e-9)
+  }
+
+  @Test("pixel-to-data is inverse of data-to-pixel (round-trip)")
+  func roundTrip() {
+    let (px, py) = transform.dataToPixel(x: 50, y: 5)
+    let (dx, dy) = transform.pixelToData(x: px, y: py)
+    #expect(abs(dx - 50) < 1e-6)
+    #expect(abs(dy - 5) < 1e-6)
+  }
+
+  @Test("y-axis inversion: higher data y gives smaller pixel y")
+  func yAxisInversion() {
+    let (_, py1) = transform.dataToPixel(x: 1, y: 1)
+    let (_, py2) = transform.dataToPixel(x: 1, y: 10)
+    #expect(py2 < py1)
+  }
+
+  @Test("non-positive x is clamped to minimum positive")
+  func nonPositiveXClamped() {
+    let (px0, _) = transform.dataToPixel(x: 0, y: 1)
+    let (pxNeg, _) = transform.dataToPixel(x: -5, y: 1)
+    // Both should map to the same pixel (the clamped minimum).
+    #expect(abs(px0 - pxNeg) < 1e-9)
+  }
+
+  @Test("non-positive y is clamped to minimum positive")
+  func nonPositiveYClamped() {
+    let (_, py0) = transform.dataToPixel(x: 1, y: 0)
+    let (_, pyNeg) = transform.dataToPixel(x: 1, y: -10)
+    #expect(abs(py0 - pyNeg) < 1e-9)
+  }
+
+  @Test("zero x does not produce NaN or infinity")
+  func zeroXIsFinite() {
+    let (px, py) = transform.dataToPixel(x: 0, y: 1)
+    #expect(px.isFinite)
+    #expect(py.isFinite)
+  }
+
+  @Test("offset pixelBounds are respected")
+  func offsetPixelBounds() {
+    let offset = LogTransform(
+      dataXRange: DataRange(min: 1, max: 100),
+      dataYRange: DataRange(min: 1, max: 100),
+      pixelBounds: CGRect(x: 50, y: 30, width: 200, height: 100)
+    )
+    let (px, _) = offset.dataToPixel(x: 1, y: 1)
+    #expect(abs(px - 50) < 1e-9)
+  }
+}
+
 // MARK: - PlotArea tests
 
 @Suite("PlotArea")

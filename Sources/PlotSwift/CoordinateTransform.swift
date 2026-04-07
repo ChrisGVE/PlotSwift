@@ -82,6 +82,100 @@ public struct LinearTransform: CoordinateTransform, Sendable {
   }
 }
 
+// MARK: - LogTransform
+
+/// A log10-scale mapping between a data rectangle and a pixel rectangle.
+///
+/// Data coordinates are converted to log10 before the linear pixel mapping
+/// is applied. Values at or below zero are clamped to a small positive number
+/// (`1e-10`) before taking the logarithm so that degenerate inputs do not
+/// produce NaN or −∞ results.
+///
+/// Data y increases upward; pixel y increases downward, matching the
+/// convention used by ``LinearTransform``.
+///
+/// ```swift
+/// let logTransform = LogTransform(
+///     dataXRange: DataRange(min: 1, max: 1000),
+///     dataYRange: DataRange(min: 0.1, max: 100),
+///     pixelBounds: CGRect(x: 70, y: 40, width: 460, height: 500)
+/// )
+/// let (px, py) = logTransform.dataToPixel(x: 10, y: 1)
+/// ```
+public struct LogTransform: CoordinateTransform, Sendable {
+  /// The data-space x extent (linear; must be positive for meaningful results).
+  public let dataXRange: DataRange
+  /// The data-space y extent (linear; must be positive for meaningful results).
+  public let dataYRange: DataRange
+  /// The pixel rectangle that the log-scaled data space maps onto.
+  public let pixelBounds: CGRect
+
+  /// Smallest positive value used when clamping non-positive inputs.
+  private static let minimumPositive: Double = 1e-10
+
+  /// Creates a log-scale transform.
+  /// - Parameters:
+  ///   - dataXRange: The x range in data space (linear scale; should be positive).
+  ///   - dataYRange: The y range in data space (linear scale; should be positive).
+  ///   - pixelBounds: The target pixel rectangle.
+  public init(dataXRange: DataRange, dataYRange: DataRange, pixelBounds: CGRect) {
+    self.dataXRange = dataXRange
+    self.dataYRange = dataYRange
+    self.pixelBounds = pixelBounds
+  }
+
+  /// Clamp `v` to at least `minimumPositive` and take log10.
+  private static func safeLog(_ v: Double) -> Double {
+    Foundation.log10(Swift.max(v, minimumPositive))
+  }
+
+  public func dataToPixel(x: Double, y: Double) -> (Double, Double) {
+    let logX = Self.safeLog(x)
+    let logXMin = Self.safeLog(dataXRange.min)
+    let logXMax = Self.safeLog(dataXRange.max)
+    let logXSpan = logXMax - logXMin
+
+    let logY = Self.safeLog(y)
+    let logYMin = Self.safeLog(dataYRange.min)
+    let logYMax = Self.safeLog(dataYRange.max)
+    let logYSpan = logYMax - logYMin
+
+    let px: Double
+    if logXSpan == 0 {
+      px = Double(pixelBounds.minX)
+    } else {
+      px = Double(pixelBounds.minX) + (logX - logXMin) / logXSpan * Double(pixelBounds.width)
+    }
+
+    let py: Double
+    if logYSpan == 0 {
+      py = Double(pixelBounds.maxY)
+    } else {
+      // Invert y: data min maps to pixel bottom (maxY), data max to pixel top (minY).
+      py = Double(pixelBounds.maxY) - (logY - logYMin) / logYSpan * Double(pixelBounds.height)
+    }
+
+    return (px, py)
+  }
+
+  public func pixelToData(x: Double, y: Double) -> (Double, Double) {
+    let logXMin = Self.safeLog(dataXRange.min)
+    let logXMax = Self.safeLog(dataXRange.max)
+    let logXSpan = logXMax - logXMin
+
+    let logYMin = Self.safeLog(dataYRange.min)
+    let logYMax = Self.safeLog(dataYRange.max)
+    let logYSpan = logYMax - logYMin
+
+    let logX = logXSpan == 0 ? logXMin
+      : logXMin + (x - Double(pixelBounds.minX)) / Double(pixelBounds.width) * logXSpan
+    let logY = logYSpan == 0 ? logYMin
+      : logYMin + (Double(pixelBounds.maxY) - y) / Double(pixelBounds.height) * logYSpan
+
+    return (Foundation.pow(10, logX), Foundation.pow(10, logY))
+  }
+}
+
 // MARK: - EdgeInsets
 
 /// Inset distances that define the margin around a rectangular area.

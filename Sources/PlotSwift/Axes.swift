@@ -141,6 +141,7 @@ public final class Axes {
   internal var barSeriesList: [BarSeries] = []
   internal var errorBarData: [ErrorBarData] = []
   internal var heatmapData: [HeatmapData] = []
+  internal var polygonSeries: [PolygonSeries] = []
   internal var showLegend: Bool = false
   internal var legendPosition: LegendPosition = .topRight
   internal var titleStyle: TextStyle?

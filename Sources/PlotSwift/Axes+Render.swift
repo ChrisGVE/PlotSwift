@@ -34,6 +34,7 @@ extension Axes {
     renderSpans(context, transform: transform, limits: limits)
     if showGrid { renderGrid(context, transform: transform, xTicks: xTicks, yTicks: yTicks) }
     renderHeatmaps(context, transform: transform)
+    renderPolygons(context, transform: transform)
     renderFillBetweens(context, transform: transform)
     renderBarSeriesList(context, transform: transform)
     renderAxesFrame(context, rect: rect)

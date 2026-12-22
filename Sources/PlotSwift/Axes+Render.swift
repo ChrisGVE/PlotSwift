@@ -17,41 +17,53 @@ extension Axes {
 
   // MARK: Public entry point
 
-  /// Renders everything — background, grid, axes frame, data series, labels, legend.
+  /// Renders everything — background, grid, axes frame, data series, labels, legend —
+  /// followed by any axes created with ``twinx()``.
   /// - Parameter context: The drawing context that receives all drawing commands.
   public func render(to context: DrawingContext) {
+    renderLayers(context, asTwin: false)
+    for twin in twins { twin.renderLayers(context, asTwin: true) }
+  }
+
+  /// Draws this axes back to front.
+  ///
+  /// A twin leaves out what its parent has already drawn (background, frame,
+  /// x-axis) and puts its y-axis on the right.
+  private func renderLayers(_ context: DrawingContext, asTwin: Bool) {
     let rect = plotArea.plotRect
     let limits = effectiveLimits()
-    let transform = LinearTransform(
-      dataXRange: limits.xRange,
-      dataYRange: limits.yRange,
-      pixelBounds: rect)
-    let tickGen = TickGenerator()
-    let xTicks = tickGen.generateTicks(range: limits.xRange)
-    let yTicks = tickGen.generateTicks(range: limits.yRange)
+    let transform = AxesTransform(
+      limits: limits, xScale: xScale, yScale: yScale, pixelBounds: rect)
+    let xTicks = asTwin ? [] : xScale.ticks(in: limits.xRange)
+    let yTicks = yScale.ticks(in: limits.yRange)
 
-    renderBackground(context, rect: rect)
+    if !asTwin { renderBackground(context, rect: rect) }
     renderSpans(context, transform: transform, limits: limits)
     if showGrid { renderGrid(context, transform: transform, xTicks: xTicks, yTicks: yTicks) }
     renderHeatmaps(context, transform: transform)
     renderPolygons(context, transform: transform)
     renderFillBetweens(context, transform: transform)
     renderBarSeriesList(context, transform: transform)
-    renderAxesFrame(context, rect: rect)
-    renderXTicks(context, transform: transform, ticks: xTicks, rect: rect)
-    renderYTicks(context, transform: transform, ticks: yTicks, rect: rect)
+    if !asTwin {
+      renderAxesFrame(context, rect: rect)
+      renderXTicks(context, transform: transform, ticks: xTicks, rect: rect)
+    }
+    renderYTicks(
+      context, transform: transform, ticks: yTicks, rect: rect, onRight: asTwin)
     renderSeries(context, transform: transform)
     renderErrorBars(context, transform: transform)
     renderRefLines(context, transform: transform, limits: limits)
     renderAnnotationItems(context, transform: transform)
-    renderLabels(context, rect: rect)
+    if !asTwin { renderTitleAndXLabel(context, rect: rect) }
+    renderYLabel(context, rect: rect, onRight: asTwin)
+    if showLegend { renderLegend(context, rect: rect) }
   }
 
   // MARK: Background
 
   private func renderBackground(_ context: DrawingContext, rect: CGRect) {
     context.saveState()
-    context.setFillColor(.white)
+    context.setFillColor(style.backgroundColor)
     context.rect(
       Double(rect.minX), Double(rect.minY),
       Double(rect.width), Double(rect.height))
@@ -63,8 +75,8 @@ extension Axes {
 
   private func renderAxesFrame(_ context: DrawingContext, rect: CGRect) {
     context.saveState()
-    context.setStrokeColor(.darkGray)
-    context.setStrokeWidth(1.0)
+    context.setStrokeColor(style.axesColor)
+    context.setStrokeWidth(style.axesLineWidth)
     context.rect(
       Double(rect.minX), Double(rect.minY),
       Double(rect.width), Double(rect.height))
@@ -76,7 +88,7 @@ extension Axes {
 
   private func renderGrid(
     _ context: DrawingContext,
-    transform: LinearTransform,
+    transform: AxesTransform,
     xTicks: [Double],
     yTicks: [Double]
   ) {
@@ -104,16 +116,16 @@ extension Axes {
 
   private func renderXTicks(
     _ context: DrawingContext,
-    transform: LinearTransform,
+    transform: AxesTransform,
     ticks: [Double],
     rect: CGRect
   ) {
-    let formatter = DefaultTickFormatter()
+    let formatter = xScale.tickFormatter
     let tickLen: Double = 5
     context.saveState()
-    context.setStrokeColor(.darkGray)
-    context.setStrokeWidth(1.0)
-    let labelStyle = TextStyle(fontSize: 10, anchor: .middle)
+    context.setStrokeColor(style.axesColor)
+    context.setStrokeWidth(style.axesLineWidth)
+    let labelStyle = tickLabelStyle(anchor: .middle)
     for tick in ticks {
       let (px, _) = transform.dataToPixel(x: tick, y: 0)
       let base = Double(rect.maxY)
@@ -127,30 +139,38 @@ extension Axes {
 
   private func renderYTicks(
     _ context: DrawingContext,
-    transform: LinearTransform,
+    transform: AxesTransform,
     ticks: [Double],
-    rect: CGRect
+    rect: CGRect,
+    onRight: Bool
   ) {
-    let formatter = DefaultTickFormatter()
+    let formatter = yScale.tickFormatter
     let tickLen: Double = 5
     context.saveState()
-    context.setStrokeColor(.darkGray)
-    context.setStrokeWidth(1.0)
-    let labelStyle = TextStyle(fontSize: 10, anchor: .end)
+    context.setStrokeColor(style.axesColor)
+    context.setStrokeWidth(style.axesLineWidth)
+    let labelStyle = tickLabelStyle(anchor: onRight ? .start : .end)
+    let base = Double(onRight ? rect.maxX : rect.minX)
+    let outward: Double = onRight ? 1 : -1
     for tick in ticks {
       let (_, py) = transform.dataToPixel(x: 0, y: tick)
-      let base = Double(rect.minX)
       context.moveTo(base, py)
-      context.lineTo(base - tickLen, py)
+      context.lineTo(base + outward * tickLen, py)
       context.strokePath()
-      context.text(formatter.format(tick), x: base - tickLen - 4, y: py, style: labelStyle)
+      context.text(formatter.format(tick), x: base + outward * (tickLen + 4), y: py, style: labelStyle)
     }
     context.restoreState()
   }
 
+  private func tickLabelStyle(anchor: TextStyle.TextAnchor) -> TextStyle {
+    TextStyle(
+      fontFamily: style.fontFamily, fontSize: style.tickFontSize,
+      color: style.axesColor, anchor: anchor)
+  }
+
   // MARK: Data series
 
-  private func renderSeries(_ context: DrawingContext, transform: LinearTransform) {
+  private func renderSeries(_ context: DrawingContext, transform: AxesTransform) {
     for series in dataSeries {
       switch series.seriesType {
       case .line:
@@ -166,7 +186,7 @@ extension Axes {
   private func renderLineSeries(
     _ context: DrawingContext,
     series: DataSeries,
-    transform: LinearTransform
+    transform: AxesTransform
   ) {
     guard series.x.count == series.y.count, !series.x.isEmpty else { return }
     context.saveState()
@@ -184,7 +204,8 @@ extension Axes {
     }
     if series.marker != .none {
       context.setFillColor(series.color)
-      for i in 0..<series.x.count {
+      for i in 0..<series.x.count
+      where transform.canPlace(x: series.x[i], y: series.y[i]) {
         let (px, py) = transform.dataToPixel(x: series.x[i], y: series.y[i])
         context.drawMarker(style: series.marker, x: px, y: py, size: series.markerSize)
       }
@@ -195,13 +216,14 @@ extension Axes {
   private func renderScatterSeries(
     _ context: DrawingContext,
     series: DataSeries,
-    transform: LinearTransform
+    transform: AxesTransform
   ) {
     guard series.x.count == series.y.count, !series.x.isEmpty else { return }
     context.saveState()
     context.setFillColor(series.color)
     context.setAlpha(series.color.alpha)
-    for i in 0..<series.x.count {
+    for i in 0..<series.x.count
+    where transform.canPlace(x: series.x[i], y: series.y[i]) {
       let (px, py) = transform.dataToPixel(x: series.x[i], y: series.y[i])
       context.drawMarker(style: series.marker, x: px, y: py, size: series.markerSize)
     }
@@ -211,7 +233,7 @@ extension Axes {
   private func renderBarSeries(
     _ context: DrawingContext,
     series: DataSeries,
-    transform: LinearTransform
+    transform: AxesTransform
   ) {
     guard series.x.count == series.y.count, !series.x.isEmpty else { return }
     context.saveState()
@@ -236,24 +258,36 @@ extension Axes {
 
   // MARK: Labels
 
-  private func renderLabels(_ context: DrawingContext, rect: CGRect) {
+  /// Draws the title and x-axis label, which belong to the shared x-axis: one set
+  /// on a twin is used when this axes has none of its own.
+  private func renderTitleAndXLabel(_ context: DrawingContext, rect: CGRect) {
     let bounds = plotArea.bounds
-    if let t = title {
-      let style = titleStyle ?? TextStyle(fontSize: 14, fontWeight: .bold, anchor: .middle)
-      let cx = Double(rect.minX) + Double(rect.width) / 2
-      context.text(t, x: cx, y: Double(bounds.minY) + 20, style: style)
+    let cx = Double(rect.minX) + Double(rect.width) / 2
+    let candidates = [self] + twins
+    if let owner = candidates.first(where: { $0.title != nil }), let t = owner.title {
+      let textStyle =
+        owner.titleStyle
+        ?? TextStyle(
+          fontFamily: style.fontFamily, fontSize: style.titleFontSize,
+          fontWeight: .bold, anchor: .middle)
+      context.text(t, x: cx, y: Double(bounds.minY) + 20, style: textStyle)
     }
-    if let xl = xLabel {
-      let style = xLabelStyle ?? TextStyle(fontSize: 12, anchor: .middle)
-      let cx = Double(rect.minX) + Double(rect.width) / 2
-      context.text(xl, x: cx, y: Double(bounds.maxY) - 8, style: style)
+    if let owner = candidates.first(where: { $0.xLabel != nil }), let xl = owner.xLabel {
+      let textStyle = owner.xLabelStyle ?? axisLabelStyle
+      context.text(xl, x: cx, y: Double(bounds.maxY) - 8, style: textStyle)
     }
-    if let yl = yLabel {
-      let style = yLabelStyle ?? TextStyle(fontSize: 12, anchor: .middle)
-      let cy = Double(rect.minY) + Double(rect.height) / 2
-      context.text(yl, x: Double(bounds.minX) + 14, y: cy, style: style)
-    }
-    if showLegend { renderLegend(context, rect: rect) }
+  }
+
+  private func renderYLabel(_ context: DrawingContext, rect: CGRect, onRight: Bool) {
+    guard let yl = yLabel else { return }
+    let bounds = plotArea.bounds
+    let x = onRight ? Double(bounds.maxX) - 14 : Double(bounds.minX) + 14
+    let cy = Double(rect.minY) + Double(rect.height) / 2
+    context.text(yl, x: x, y: cy, style: yLabelStyle ?? axisLabelStyle)
+  }
+
+  private var axisLabelStyle: TextStyle {
+    TextStyle(fontFamily: style.fontFamily, fontSize: style.labelFontSize, anchor: .middle)
   }
 
   // MARK: Legend
@@ -275,11 +309,12 @@ extension Axes {
     context.setStrokeWidth(0.5)
     context.rect(origin.x, origin.y, boxW, boxH)
     context.strokePath()
-    let labelStyle = TextStyle(fontSize: 10, anchor: .start)
+    let labelStyle = TextStyle(
+      fontFamily: style.fontFamily, fontSize: 10, anchor: .start)
     for (idx, series) in labeled.enumerated() {
       let y = origin.y + pad + Double(idx) * lineH + lineH / 2
       context.setStrokeColor(series.color)
-      context.setStrokeWidth(series.lineWidth > 0 ? series.lineWidth : 1.5)
+      context.setStrokeWidth(series.lineWidth > 0 ? series.lineWidth : style.lineWidth)
       context.moveTo(origin.x + pad, y)
       context.lineTo(origin.x + pad + swatchW, y)
       context.strokePath()
@@ -306,13 +341,14 @@ extension Axes {
 
   // MARK: Heatmap rendering
 
-  func renderHeatmaps(_ context: DrawingContext, transform: LinearTransform) {
+  func renderHeatmaps(_ context: DrawingContext, transform: AxesTransform) {
     for hm in heatmapData {
       let rows = hm.values.count
       guard rows > 0 else { continue }
       let cols = hm.values[0].count
       let span = hm.vmax - hm.vmin
-      let annotStyle = TextStyle(fontSize: 8, anchor: .middle)
+      let annotStyle = TextStyle(
+        fontFamily: style.fontFamily, fontSize: 8, anchor: .middle)
       for row in 0..<rows {
         for col in 0..<cols {
           let v = hm.values[row][col]
@@ -334,44 +370,5 @@ extension Axes {
         }
       }
     }
-  }
-
-  // MARK: Auto-limits
-
-  /// Computes the effective x/y axis limits from explicit settings or data ranges.
-  internal func effectiveLimits() -> AxisLimits {
-    let xData: DataRange
-    if let xl = xLimits {
-      xData = xl
-    } else {
-      var allX = dataSeries.flatMap { $0.x }
-      for b in barSeriesList {
-        allX.append(contentsOf: b.x.map { $0 - b.width / 2 })
-        allX.append(contentsOf: b.x.map { $0 + b.width / 2 })
-      }
-      for f in fillBetweens { allX.append(contentsOf: f.x) }
-      xData = DataRange.from(allX) ?? DataRange(min: 0, max: 1)
-    }
-    let yData: DataRange
-    if let yl = yLimits {
-      yData = yl
-    } else {
-      var allY = dataSeries.flatMap { $0.y }
-      for b in barSeriesList {
-        for (i, h) in b.heights.enumerated() {
-          let base = i < b.bottom.count ? b.bottom[i] : 0
-          allY.append(base)
-          allY.append(base + h)
-        }
-      }
-      for f in fillBetweens {
-        allY.append(contentsOf: f.y1)
-        if let y2 = f.y2 { allY.append(contentsOf: y2) } else { allY.append(0) }
-      }
-      yData = DataRange.from(allY) ?? DataRange(min: 0, max: 1)
-    }
-    return AxisLimits(xRange: xData, yRange: yData)
-      .withPadding(0.05)
-      .niceExpanded()
   }
 }

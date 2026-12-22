@@ -57,7 +57,7 @@ public final class Colorbar {
   private static let stripeCount = 256
   private static let tickLength: Double = 4
   private static let tickGap: Double = 3
-  private static let tickFontSize: Double = 10
+  private static var tickFontSize: Double { PlotStyle.current.tickFontSize }
   private static let labelFontSize: Double = 11
 
   // MARK: Init
@@ -133,6 +133,7 @@ public final class Colorbar {
   private func drawTicks(to ctx: DrawingContext, in rect: CGRect) {
     let ticks = resolvedTicks()
     let tickStyle = TextStyle(
+      fontFamily: PlotStyle.current.fontFamily,
       fontSize: Self.tickFontSize,
       anchor: orientation == .vertical ? .start : .middle
     )
@@ -172,7 +173,9 @@ public final class Colorbar {
   }
 
   private func drawLabel(_ text: String, to ctx: DrawingContext, in rect: CGRect) {
-    let style = TextStyle(fontSize: Self.labelFontSize, fontWeight: .bold, anchor: .middle)
+    let style = TextStyle(
+      fontFamily: PlotStyle.current.fontFamily,
+      fontSize: Self.labelFontSize, fontWeight: .bold, anchor: .middle)
     if orientation == .vertical {
       let cx = Double(rect.maxX) + 40
       let cy = Double(rect.midY)

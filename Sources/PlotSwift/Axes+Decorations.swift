@@ -18,7 +18,7 @@ extension Axes {
 
   // MARK: BarSeriesList rendering
 
-  func renderBarSeriesList(_ context: DrawingContext, transform: LinearTransform) {
+  func renderBarSeriesList(_ context: DrawingContext, transform: AxesTransform) {
     for bar in barSeriesList {
       context.saveState()
       for i in 0..<bar.x.count {
@@ -38,7 +38,7 @@ extension Axes {
 
   // MARK: FillBetween rendering
 
-  func renderFillBetweens(_ context: DrawingContext, transform: LinearTransform) {
+  func renderFillBetweens(_ context: DrawingContext, transform: AxesTransform) {
     for fill in fillBetweens {
       guard fill.x.count >= 2, fill.x.count == fill.y1.count else { continue }
       let y2 = fill.y2 ?? Array(repeating: 0, count: fill.x.count)
@@ -63,7 +63,7 @@ extension Axes {
 
   // MARK: Polygon rendering
 
-  func renderPolygons(_ context: DrawingContext, transform: LinearTransform) {
+  func renderPolygons(_ context: DrawingContext, transform: AxesTransform) {
     for poly in polygonSeries {
       guard poly.xs.count >= 3, poly.xs.count == poly.ys.count else { continue }
       context.saveState()
@@ -95,7 +95,7 @@ extension Axes {
   // MARK: Reference lines
 
   func renderRefLines(
-    _ context: DrawingContext, transform: LinearTransform, limits: AxisLimits
+    _ context: DrawingContext, transform: AxesTransform, limits: AxisLimits
   ) {
     for line in referenceLines {
       context.saveState()
@@ -122,7 +122,7 @@ extension Axes {
   // MARK: Reference spans
 
   func renderSpans(
-    _ context: DrawingContext, transform: LinearTransform, limits: AxisLimits
+    _ context: DrawingContext, transform: AxesTransform, limits: AxisLimits
   ) {
     for span in referenceSpans {
       context.saveState()
@@ -144,7 +144,7 @@ extension Axes {
 
   // MARK: Error bars
 
-  func renderErrorBars(_ context: DrawingContext, transform: LinearTransform) {
+  func renderErrorBars(_ context: DrawingContext, transform: AxesTransform) {
     for eb in errorBarData {
       context.saveState()
       context.setStrokeColor(eb.color)
@@ -170,7 +170,7 @@ extension Axes {
 
   // MARK: Annotations
 
-  func renderAnnotationItems(_ context: DrawingContext, transform: LinearTransform) {
+  func renderAnnotationItems(_ context: DrawingContext, transform: AxesTransform) {
     for ann in annotations {
       let (px, py) = transform.dataToPixel(x: ann.point.0, y: ann.point.1)
       let tp: (Double, Double)
@@ -184,7 +184,8 @@ extension Axes {
       }
       context.text(
         ann.text, x: tp.0, y: tp.1,
-        style: TextStyle(fontSize: ann.fontSize, color: ann.color))
+        style: TextStyle(
+          fontFamily: style.fontFamily, fontSize: ann.fontSize, color: ann.color))
     }
   }
 }

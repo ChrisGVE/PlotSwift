@@ -62,7 +62,7 @@ let categories = [1.0, 2.0, 3.0, 4.0]
 let values     = [5.0, 8.0, 3.0, 7.0]
 
 ax.bar(categories, values, width: 0.6,
-       color: .steelBlue, edgeColor: .black, edgeWidth: 0.5,
+       color: .blue, edgeColor: .black, edgeWidth: 0.5,
        label: "Q1 sales")
 ```
 
@@ -147,6 +147,47 @@ ax.setYLim(-1, 1)
 
 Pass `nil` (the default) to restore auto-scaling for that axis.
 
+## Logarithmic Axes
+
+Each axis has its own scale, linear by default:
+
+```swift
+ax.plot(frequency, gain)
+ax.setXScale(.log)
+```
+
+Automatic limits on a log axis are whole powers of ten around the positive data.
+See ``AxisScale`` for how zero and negative values are treated.
+
+## Second Y-Axis
+
+``Axes/twinx()`` returns an axes with the same x-axis and its own y-axis, drawn
+on the right. It is exported with the figure:
+
+```swift
+ax.plot(days, temperature, color: .red)
+ax.setYLabel("°C")
+
+let right = ax.twinx()
+right.plot(days, rainfall, color: .blue)
+right.setYLabel("mm")
+```
+
+## Styles
+
+``setStyle(_:)`` sets the defaults for figures, axes and series created after the
+call. Set it before building the figure:
+
+```swift
+setStyle(.darkgrid)
+PlotStyle.current.lineWidth = 2
+
+let fig = Figure()
+```
+
+Arguments passed to a plot method win over the style. Predefined styles are
+`.default`, `.darkgrid`, `.whitegrid`, `.dark`, `.white` and `.ticks`.
+
 ## Annotations
 
 Text annotations point to data locations and can carry an arrow:
@@ -184,7 +225,7 @@ Error bars:
 ```swift
 ax.errorbar(x, y,
             yerr: .symmetric(0.2),
-            color: .navy, capsize: 4, marker: .circle)
+            color: .blue, capsize: 4, marker: .circle)
 ```
 
 ## Working Directly with DrawingContext

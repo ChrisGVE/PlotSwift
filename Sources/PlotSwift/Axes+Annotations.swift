@@ -101,7 +101,7 @@ extension Axes {
     xerr: ErrorBarValue? = nil,
     color: Color? = nil,
     lineStyle: LineStyle = .solid,
-    lineWidth: Double = 1.5,
+    lineWidth: Double = PlotStyle.current.lineWidth,
     capsize: Double = 3.0,
     marker: MarkerStyle = .circle,
     label: String? = nil

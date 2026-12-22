@@ -87,8 +87,8 @@ public struct LinearTransform: CoordinateTransform, Sendable {
 /// A log10-scale mapping between a data rectangle and a pixel rectangle.
 ///
 /// Data coordinates are converted to log10 before the linear pixel mapping
-/// is applied. Values at or below zero are clamped to a small positive number
-/// (`1e-10`) before taking the logarithm so that degenerate inputs do not
+/// is applied. Values at or below zero are clamped to the smallest normal
+/// positive number before taking the logarithm so that degenerate inputs do not
 /// produce NaN or −∞ results.
 ///
 /// Data y increases upward; pixel y increases downward, matching the
@@ -111,7 +111,7 @@ public struct LogTransform: CoordinateTransform, Sendable {
   public let pixelBounds: CGRect
 
   /// Smallest positive value used when clamping non-positive inputs.
-  private static let minimumPositive: Double = 1e-10
+  private static let minimumPositive = Double.leastNormalMagnitude
 
   /// Creates a log-scale transform.
   /// - Parameters:

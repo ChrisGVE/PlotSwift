@@ -43,8 +43,7 @@ extension Axes {
 
     // Connect means with a line.
     let means = y.map { meanOf($0) }
-    plot(positions, means, color: c, lineStyle: .solid, lineWidth: 1.5,
-         label: label)
+    plot(positions, means, color: c, lineStyle: .solid, label: label)
 
     for (idx, group) in y.enumerated() {
       guard !group.isEmpty else { continue }
@@ -57,7 +56,7 @@ extension Axes {
       errorbar(
         [pos], [mean],
         yerr: .asymmetric([mean - lo], [hi - mean]),
-        color: c, lineStyle: .none, lineWidth: 1.5, capsize: 4, marker: .none)
+        color: c, lineStyle: .none, capsize: 4, marker: .none)
     }
   }
 
@@ -111,7 +110,7 @@ extension Axes {
   ) {
     guard !x.isEmpty, x.count == y.count else { return }
     guard let hue else {
-      plot(x, y, lineStyle: .solid, lineWidth: 1.5, label: label)
+      plot(x, y, lineStyle: .solid, label: label)
       return
     }
 
@@ -126,7 +125,7 @@ extension Axes {
       let ls = resolveLineStyle(
         for: key, groupIdx: groupIdx,
         styleGroups: styleGroups, lineStyles: lineStyles)
-      plot(gx, gy, color: c, lineStyle: ls, lineWidth: 1.5, label: key)
+      plot(gx, gy, color: c, lineStyle: ls, label: key)
     }
   }
 

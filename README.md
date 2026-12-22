@@ -249,7 +249,8 @@ MarkerStyle.plus, .cross, .star, .dot
 
 - **SVG export**: Transform nesting is approximate; deeply nested transforms may accumulate rounding. Clip regions use random IDs that may collide in very large documents.
 - **Text measurement**: Text bounding boxes are estimated from optical bounds, which can be inaccurate for some fonts and scripts. Y-label rotation is simulated via positioning rather than actual SVG/CG rotation.
-- **Logarithmic scale**: `LogTransform` clamps non-positive values silently. Tick generation for log scales uses the linear nice-number algorithm rather than decade-based ticks.
+- **Logarithmic scale**: Base 10 only, without minor ticks. Zero and negative values have no position on a log axis: lines and bars stop at the lower edge of the plot, and markers are left out.
+- **Twin axes**: `twinx()` adds a second y-axis on the right. The y-axes of several twins on the same axes are drawn over each other, and each twin has its own legend.
 - **Animation**: Frame-by-frame only; no native video encoding. Use the PNG frame sequence with an external tool (e.g., FFmpeg) for video output.
 - **Conditional integration**: NumericSwift and ArraySwift extensions are compiled only when those packages are present; they are not testable in standalone builds.
 - **Bounds calculation**: Stroke width expansion and transform-aware bounds are best-effort approximations; complex transform chains may undercount.

@@ -32,8 +32,8 @@ public final class Figure {
   /// Pixel dimensions of the figure.
   public let size: CGSize
 
-  /// Background fill colour (default: white).
-  public var backgroundColor: Color = .white
+  /// Background fill colour (default: the active ``PlotStyle``'s background).
+  public var backgroundColor: Color
 
   /// All axes that have been added to this figure, in insertion order.
   public private(set) var axesList: [Axes] = []
@@ -49,10 +49,14 @@ public final class Figure {
 
   /// Creates a figure with the specified dimensions.
   /// - Parameters:
-  ///   - width:  Width in points (default 800).
-  ///   - height: Height in points (default 600).
-  public init(width: Double = 800, height: Double = 600) {
+  ///   - width:  Width in points (default: the active ``PlotStyle``'s figure width, 800).
+  ///   - height: Height in points (default: the active ``PlotStyle``'s figure height, 600).
+  public init(
+    width: Double = PlotStyle.current.figureSize.0,
+    height: Double = PlotStyle.current.figureSize.1
+  ) {
     size = CGSize(width: width, height: height)
+    backgroundColor = PlotStyle.current.backgroundColor
   }
 
   // MARK: - Adding Axes
@@ -174,12 +178,13 @@ public final class Figure {
 /// - Parameters:
 ///   - rows:    Number of subplot rows (default 1).
 ///   - cols:    Number of subplot columns (default 1).
-///   - figsize: Figure `(width, height)` in points (default 800 × 600).
+///   - figsize: Figure `(width, height)` in points (default: the active
+///     ``PlotStyle``'s figure size, 800 × 600).
 /// - Returns: The figure and a `rows × cols` 2-D array of axes.
 public func subplots(
   rows: Int = 1,
   cols: Int = 1,
-  figsize: (Double, Double) = (800, 600)
+  figsize: (Double, Double) = PlotStyle.current.figureSize
 ) -> (Figure, [[Axes]]) {
   let fig = Figure(width: figsize.0, height: figsize.1)
   var grid: [[Axes]] = []

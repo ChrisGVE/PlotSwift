@@ -114,7 +114,7 @@ extension Axes {
     let h = bandwidth ?? silvermanBandwidth(data)
     guard h > 0 else { return }
     let (xs, ys) = gaussianKDE(data: data, bandwidth: h, steps: 200)
-    plot(xs, ys, color: c, lineStyle: .solid, lineWidth: 1.5, label: label)
+    plot(xs, ys, color: c, lineStyle: .solid, label: label)
     if fill {
       let fb = FillBetween(
         x: xs, y1: ys, y2: Array(repeating: 0, count: xs.count),
@@ -150,7 +150,7 @@ extension Axes {
       xs.append(v)
       ys.append(Double(i + 1) / n)
     }
-    plot(xs, ys, color: c, lineStyle: .solid, lineWidth: 1.5, label: label)
+    plot(xs, ys, color: c, lineStyle: .solid, label: label)
   }
 
   // MARK: Heatmap

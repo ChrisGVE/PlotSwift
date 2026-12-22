@@ -100,8 +100,13 @@ public final class Axes {
 
   // MARK: Public properties
 
-  /// The drawing region and margins for this axes.
-  public var plotArea: PlotArea
+  /// The drawing region and margins for this axes (shared with ``twinx()`` axes).
+  public var plotArea: PlotArea {
+    get { twinParent?.plotArea ?? ownPlotArea }
+    set {
+      if let parent = twinParent { parent.plotArea = newValue } else { ownPlotArea = newValue }
+    }
+  }
 
   /// Optional plot title.
   public var title: String?
@@ -112,23 +117,40 @@ public final class Axes {
   /// Optional y-axis label.
   public var yLabel: String?
 
-  /// Explicit x-axis limits; `nil` means auto-scale from data.
-  public var xLimits: DataRange?
+  /// Explicit x-axis limits; `nil` means auto-scale from data (shared with
+  /// ``twinx()`` axes).
+  public var xLimits: DataRange? {
+    get { twinParent?.xLimits ?? ownXLimits }
+    set {
+      if let parent = twinParent { parent.xLimits = newValue } else { ownXLimits = newValue }
+    }
+  }
 
   /// Explicit y-axis limits; `nil` means auto-scale from data.
   public var yLimits: DataRange?
 
+  /// How x values map to positions (default: `.linear`; shared with ``twinx()`` axes).
+  public var xScale: AxisScale {
+    get { twinParent?.xScale ?? ownXScale }
+    set {
+      if let parent = twinParent { parent.xScale = newValue } else { ownXScale = newValue }
+    }
+  }
+
+  /// How y values map to positions (default: `.linear`).
+  public var yScale: AxisScale = .linear
+
   /// Whether to draw grid lines at each tick.
-  public var showGrid: Bool = false
+  public var showGrid: Bool
 
   /// Grid line color.
-  public var gridColor: Color = .lightGray
+  public var gridColor: Color
 
   /// Grid line dash style.
-  public var gridLineStyle: LineStyle = .solid
+  public var gridLineStyle: LineStyle
 
   /// Grid line stroke width.
-  public var gridLineWidth: Double = 0.5
+  public var gridLineWidth: Double
 
   // MARK: Internal state
 
@@ -148,17 +170,38 @@ public final class Axes {
   internal var xLabelStyle: TextStyle?
   internal var yLabelStyle: TextStyle?
   internal var colorbar: Colorbar?
-  /// A secondary axes sharing the same x-axis (created by ``twinx()``).
-  internal var twinAxes: Axes?
+  /// The style that was active when this axes was created.
+  internal var style: PlotStyle
+
+  /// Axes sharing this x-axis, created by ``twinx()`` and drawn on top of this one.
+  internal var twins: [Axes] = []
+  /// The most recently created twin.
+  internal var twinAxes: Axes? { twins.last }
+  /// The axes this one is a twin of; it owns the state the two share.
+  internal weak var twinParent: Axes?
+
+  // Backing storage for the state a twin reads from its parent.
+  private var ownPlotArea: PlotArea
+  private var ownXLimits: DataRange?
+  private var ownXScale: AxisScale = .linear
 
   // MARK: Init
 
   /// Creates an axes with the given plot area and optional color palette.
+  ///
+  /// Colors, fonts, grid and axis lines follow the ``PlotStyle`` active now.
   /// - Parameters:
   ///   - plotArea: The drawable region (bounds + margins).
-  ///   - palette: Color palette for automatic series coloring (default: `.tab10`).
-  public init(plotArea: PlotArea, palette: ColorPalette = .tab10) {
-    self.plotArea = plotArea
+  ///   - palette: Color palette for automatic series coloring (default: the active
+  ///     ``PlotStyle``'s palette, `.tab10`).
+  public init(plotArea: PlotArea, palette: ColorPalette = PlotStyle.current.palette) {
+    let style = PlotStyle.current
+    self.style = style
+    self.showGrid = style.gridVisible
+    self.gridColor = style.gridColor
+    self.gridLineStyle = style.gridLineStyle
+    self.gridLineWidth = style.gridLineWidth
+    self.ownPlotArea = plotArea
     self.colorCycle = ColorCycle(palette: palette)
   }
 
@@ -172,6 +215,16 @@ public final class Axes {
   /// Sets the y-axis display range explicitly.
   public func setYLim(_ min: Double, _ max: Double) {
     yLimits = DataRange(min: min, max: max)
+  }
+
+  /// Sets the x-axis scale, e.g. `.log` for a base-10 logarithmic axis.
+  public func setXScale(_ scale: AxisScale) {
+    xScale = scale
+  }
+
+  /// Sets the y-axis scale, e.g. `.log` for a base-10 logarithmic axis.
+  public func setYScale(_ scale: AxisScale) {
+    yScale = scale
   }
 
   /// Sets the plot title with an optional custom text style.
@@ -225,9 +278,9 @@ public final class Axes {
     _ y: [Double],
     color: Color? = nil,
     lineStyle: LineStyle = .solid,
-    lineWidth: Double = 1.5,
+    lineWidth: Double = PlotStyle.current.lineWidth,
     marker: MarkerStyle = .none,
-    markerSize: Double = 6.0,
+    markerSize: Double = PlotStyle.current.markerSize,
     label: String? = nil
   ) -> DataSeries {
     let c = color ?? colorCycle.next()
@@ -246,9 +299,9 @@ public final class Axes {
     _ y: [Double],
     color: Color? = nil,
     lineStyle: LineStyle = .solid,
-    lineWidth: Double = 1.5,
+    lineWidth: Double = PlotStyle.current.lineWidth,
     marker: MarkerStyle = .none,
-    markerSize: Double = 6.0,
+    markerSize: Double = PlotStyle.current.markerSize,
     label: String? = nil
   ) -> DataSeries {
     let x = y.indices.map { Double($0) }
@@ -275,7 +328,7 @@ public final class Axes {
     _ y: [Double],
     color: Color? = nil,
     marker: MarkerStyle = .circle,
-    markerSize: Double = 6.0,
+    markerSize: Double = PlotStyle.current.markerSize,
     alpha: Double = 1.0,
     label: String? = nil
   ) -> DataSeries {

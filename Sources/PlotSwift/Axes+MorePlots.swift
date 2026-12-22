@@ -56,7 +56,7 @@ extension Axes {
     _ y: [Double],
     where placement: StepPlacement = .pre,
     color: Color? = nil,
-    lineWidth: Double = 1.5,
+    lineWidth: Double = PlotStyle.current.lineWidth,
     label: String? = nil
   ) -> DataSeries {
     let (sx, sy) = makeStepCoordinates(x, y, placement: placement)
@@ -123,17 +123,40 @@ extension Axes {
 
   // MARK: Twin x-axis
 
-  /// Creates a new ``Axes`` that shares the same x-axis (plot area) but has
-  /// an independent y-axis scale.
+  /// Creates a new ``Axes`` that shares this axes' x-axis and plot area but has
+  /// an independent y-axis, drawn on the right-hand side.
   ///
-  /// The returned axes is stored in ``twinAxes`` on the receiver and should be
-  /// rendered separately after the original axes.
+  /// The twin is rendered together with the receiver, on top of it, so
+  /// ``Figure`` exports include it without further calls. ``plotArea``,
+  /// ``xLimits`` and ``xScale`` are shared: setting them on either axes affects
+  /// both, and automatic x limits cover the data of both. The right margin is
+  /// widened to make room for the second axis' tick labels.
   ///
-  /// - Returns: A new ``Axes`` sharing the same ``plotArea``.
+  /// The twin starts without a grid, whatever the active style, so that it does
+  /// not draw grid lines across the receiver's data.
+  ///
+  /// ```swift
+  /// ax.plot(days, temperature)
+  /// let right = ax.twinx()
+  /// right.plot(days, rainfall, color: .blue)
+  /// right.setYLabel("mm")
+  /// ```
+  ///
+  /// - Returns: A new ``Axes`` sharing the receiver's x-axis.
   @discardableResult
   public func twinx() -> Axes {
-    let twin = Axes(plotArea: plotArea)
-    twinAxes = twin
+    // A twin of a twin shares the same x-axis, so it belongs to the same parent.
+    if let parent = twinParent { return parent.twinx() }
+    plotArea.margins.right = max(
+      plotArea.margins.right, EdgeInsets.defaultPlotMargins.left)
+    let twin = Axes(plotArea: plotArea, palette: colorCycle.palette)
+    twin.style = style
+    twin.showGrid = false
+    twin.gridColor = gridColor
+    twin.gridLineStyle = gridLineStyle
+    twin.gridLineWidth = gridLineWidth
+    twin.twinParent = self
+    twins.append(twin)
     return twin
   }
 

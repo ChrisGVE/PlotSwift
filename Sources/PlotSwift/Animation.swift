@@ -41,7 +41,11 @@ public final class AnimationScene {
   public private(set) var frames: [Figure] = []
 
   /// Creates an animation scene with the given dimensions and frame rate.
-  public init(width: Double = 800, height: Double = 600, fps: Double = 30) {
+  public init(
+    width: Double = PlotStyle.current.figureSize.0,
+    height: Double = PlotStyle.current.figureSize.1,
+    fps: Double = 30
+  ) {
     self.width = width
     self.height = height
     self.fps = fps

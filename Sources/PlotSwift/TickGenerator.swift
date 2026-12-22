@@ -39,8 +39,8 @@ public struct DefaultTickFormatter: TickFormatter {
 
   public func format(_ value: Double) -> String {
     if value == 0 { return "0" }
-    if value.truncatingRemainder(dividingBy: 1) == 0 {
-      return String(Int(value))
+    if value.truncatingRemainder(dividingBy: 1) == 0, let whole = Int(exactly: value) {
+      return String(whole)
     }
     let magnitude = abs(value)
     if magnitude >= 0.01 && magnitude < 10_000 {
@@ -96,6 +96,15 @@ public struct FixedDecimalFormatter: TickFormatter {
   }
 }
 
+// MARK: - LogTickFormatter
+
+/// Formats tick values on a log axis compactly: "0.01", "100", "1e+06".
+struct LogTickFormatter: TickFormatter {
+  func format(_ value: Double) -> String {
+    String(format: "%g", value)
+  }
+}
+
 // MARK: - TickGenerator
 
 /// Generates evenly spaced, human-readable tick positions for a data range.
@@ -126,6 +135,45 @@ public struct TickGenerator {
       tick += spacing
     }
     return ticks
+  }
+
+  /// Returns tick positions for a log10 axis covering `range`.
+  ///
+  /// Ticks sit on powers of ten; when more than `maxTicks` decades are covered,
+  /// decades are skipped evenly. A range containing fewer than two powers of ten
+  /// gets ticks at 1, 2 and 5 times a power of ten instead, and a range too
+  /// narrow even for those falls back to evenly spaced ticks.
+  ///
+  /// - Parameters:
+  ///   - range: The data range to cover; both bounds should be positive.
+  ///   - maxTicks: Upper bound on the number of ticks (default: 10).
+  /// - Returns: An array of tick values within the range.
+  public func generateLogTicks(range: DataRange, maxTicks: Int = 10) -> [Double] {
+    guard range.min > 0, range.span > 0, maxTicks >= 2 else {
+      return generateTicks(range: range, maxTicks: maxTicks)
+    }
+    // Rounding slack, so that a bound sitting on a power of ten is included.
+    let slack = 1e-9
+    let first = Int((log10(range.min) - slack).rounded(.up))
+    let last = Int((log10(range.max) + slack).rounded(.down))
+
+    let decades = last - first + 1
+    if decades >= 2 {
+      let step = (decades + maxTicks - 1) / maxTicks
+      return stride(from: first, through: last, by: step).map { pow(10, Double($0)) }
+    }
+    let lower = range.min * (1 - slack)
+    let upper = range.max * (1 + slack)
+    var subdivided: [Double] = []
+    for exponent in (first - 1)...(last + 1) {
+      let decade: Double = pow(10, Double(exponent))
+      for multiple in [decade, 2 * decade, 5 * decade]
+      where multiple >= lower && multiple <= upper {
+        subdivided.append(multiple)
+      }
+    }
+    return subdivided.count >= 2
+      ? subdivided : generateTicks(range: range, maxTicks: maxTicks)
   }
 }
 

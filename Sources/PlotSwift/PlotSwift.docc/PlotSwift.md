@@ -75,6 +75,8 @@ required at runtime.
 - ``LineStyle``
 - ``MarkerStyle``
 - ``ColorPalette``
+- ``PlotStyle``
+- ``setStyle(_:)``
 
 ### Drawing
 
@@ -85,6 +87,7 @@ required at runtime.
 ### Geometry
 
 - ``DataRange``
+- ``AxisScale``
 - ``CoordinateTransform``
 - ``PlotArea``
 

@@ -17,6 +17,11 @@
 /// the active color palette.  Mutate ``current`` to change defaults globally,
 /// or call ``setStyle(_:)`` for a more expressive one-liner.
 ///
+/// The style is read when an object is created: a ``Figure`` or ``Axes`` keeps
+/// the style that was active at its creation, and line widths and marker sizes
+/// are taken when the series is added. Set the style before building the figure.
+/// Arguments passed explicitly always win over the style.
+///
 /// ```swift
 /// // Switch to the dark-grid seaborn theme
 /// setStyle(.darkgrid)
@@ -31,7 +36,7 @@ public struct PlotStyle: Sendable {
   /// Default figure size in points (width, height).
   public var figureSize: (Double, Double) = (800, 600)
 
-  /// Background fill color for the figure.
+  /// Background fill color for the figure and the plot area.
   public var backgroundColor: Color = .white
 
   // MARK: Typography
@@ -80,7 +85,7 @@ public struct PlotStyle: Sendable {
   /// Stroke width for axis spines.
   public var axesLineWidth: Double = 1.0
 
-  /// Color for axis spines and ticks.
+  /// Color for axis spines, tick marks and tick labels.
   public var axesColor: Color = .black
 
   // MARK: Global state
@@ -121,14 +126,14 @@ extension PlotStyle {
     axesColor: Color(red: 0.15, green: 0.15, blue: 0.15)
   )
 
-  /// Seaborn `white`: white axes background, no grid, no top/right spines.
+  /// Seaborn `white`: white axes background, no grid.
   public static let white = PlotStyle(
     backgroundColor: .white,
     gridVisible: false,
     axesColor: .black
   )
 
-  /// Seaborn `ticks`: white background, no grid, tick marks on axes.
+  /// Seaborn `ticks`: white background, no grid, heavier axis lines.
   public static let ticks = PlotStyle(
     backgroundColor: .white,
     gridVisible: false,

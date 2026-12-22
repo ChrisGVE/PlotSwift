@@ -204,7 +204,7 @@ extension DrawingContext {
 
     switch style.fontWeight {
     case .bold:
-      var traits: CTFontSymbolicTraits = [.boldTrait]
+      let traits: CTFontSymbolicTraits = [.boldTrait]
       if let descriptor = CTFontCopyFontDescriptor(baseFont) as CTFontDescriptor?,
         let styledDescriptor = CTFontDescriptorCreateCopyWithSymbolicTraits(
           descriptor, traits, traits)

@@ -5,7 +5,7 @@
 //  Statistical plot extensions on Axes: box plot, violin plot, KDE, ECDF, heatmap.
 //
 //  Copyright (c) 2026 Christian C. Berclaz. All rights reserved.
-//  Licensed under the MIT License.
+//  Licensed under the Apache License 2.0.
 //
 
 import Foundation

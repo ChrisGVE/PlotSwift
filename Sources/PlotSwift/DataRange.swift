@@ -5,7 +5,7 @@
 //  Data range and axis limit computation for auto-scaling axes.
 //
 //  Copyright (c) 2026 Christian C. Berclaz. All rights reserved.
-//  Licensed under the MIT License.
+//  Licensed under the Apache License 2.0.
 //
 
 import Foundation

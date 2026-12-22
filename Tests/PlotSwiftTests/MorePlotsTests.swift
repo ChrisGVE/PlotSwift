@@ -5,7 +5,7 @@
 //  Tests for Axes+MorePlots: step, stem, stackplot, twinx, eventplot.
 //
 //  Copyright (c) 2026 Christian C. Berclaz. All rights reserved.
-//  Licensed under the MIT License.
+//  Licensed under the Apache License 2.0.
 //
 
 import CoreGraphics

@@ -47,6 +47,9 @@ public struct BarSeries: Sendable {
   public let edgeWidth: Double
   /// Optional legend label.
   public let label: String?
+  /// `.vertical` for ``Axes/bar(_:_:width:bottom:color:edgeColor:edgeWidth:label:)``,
+  /// `.horizontal` for ``Axes/barh(_:_:height:left:color:edgeColor:edgeWidth:label:)``.
+  public internal(set) var orientation: Orientation = .vertical
 }
 
 // MARK: - Axes + Bar
@@ -96,9 +99,9 @@ extension Axes {
 
   /// Plots a horizontal bar chart.
   ///
-  /// x and heights carry the meaning "y-centres" and "bar widths" respectively
-  /// so that a `BarSeries` can represent both orientations uniformly. The
-  /// rendering layer is responsible for interpreting the geometry as horizontal.
+  /// In the returned series, `x` holds the y-centres and `heights` the bar widths,
+  /// so that a `BarSeries` can represent both orientations uniformly; its
+  /// `orientation` is `.horizontal`.
   ///
   /// - Parameters:
   ///   - y: Centre y-position of each bar.
@@ -126,7 +129,7 @@ extension Axes {
       x: y, heights: widths, width: height,
       bottom: baseline, color: fill,
       edgeColor: edgeColor, edgeWidth: edgeWidth,
-      label: label
+      label: label, orientation: .horizontal
     )
     barSeriesList.append(series)
     return series

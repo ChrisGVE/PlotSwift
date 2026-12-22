@@ -18,11 +18,12 @@ extension Axes {
   // MARK: Public entry point
 
   /// Renders everything — background, grid, axes frame, data series, labels, legend —
-  /// followed by any axes created with ``twinx()``.
+  /// followed by any axes created with ``twinx()`` and the colorbars.
   /// - Parameter context: The drawing context that receives all drawing commands.
   public func render(to context: DrawingContext) {
     renderLayers(context, asTwin: false)
     for twin in twins { twin.renderLayers(context, asTwin: true) }
+    for (colorbar, rect) in layout.colorbars { colorbar.render(to: context, in: rect, style: style) }
   }
 
   /// Draws this axes back to front.
@@ -30,7 +31,7 @@ extension Axes {
   /// A twin leaves out what its parent has already drawn (background, frame,
   /// x-axis) and puts its y-axis on the right.
   private func renderLayers(_ context: DrawingContext, asTwin: Bool) {
-    let rect = plotArea.plotRect
+    let rect = layout.area.plotRect
     let limits = effectiveLimits()
     let transform = AxesTransform(
       limits: limits, xScale: xScale, yScale: yScale, pixelBounds: rect)
@@ -92,7 +93,7 @@ extension Axes {
     xTicks: [Double],
     yTicks: [Double]
   ) {
-    let rect = plotArea.plotRect
+    let rect = layout.area.plotRect
     context.saveState()
     context.setStrokeColor(gridColor)
     context.setStrokeWidth(gridLineWidth)
@@ -238,7 +239,7 @@ extension Axes {
     guard series.x.count == series.y.count, !series.x.isEmpty else { return }
     context.saveState()
     context.setFillColor(series.color)
-    let rect = plotArea.plotRect
+    let rect = layout.area.plotRect
     let barWidth =
       series.x.count > 1
       ? abs(
@@ -261,7 +262,7 @@ extension Axes {
   /// Draws the title and x-axis label, which belong to the shared x-axis: one set
   /// on a twin is used when this axes has none of its own.
   private func renderTitleAndXLabel(_ context: DrawingContext, rect: CGRect) {
-    let bounds = plotArea.bounds
+    let bounds = layout.area.bounds
     let cx = Double(rect.minX) + Double(rect.width) / 2
     let candidates = [self] + twins
     if let owner = candidates.first(where: { $0.title != nil }), let t = owner.title {
@@ -280,7 +281,7 @@ extension Axes {
 
   private func renderYLabel(_ context: DrawingContext, rect: CGRect, onRight: Bool) {
     guard let yl = yLabel else { return }
-    let bounds = plotArea.bounds
+    let bounds = layout.area.bounds
     let x = onRight ? Double(bounds.maxX) - 14 : Double(bounds.minX) + 14
     let cy = Double(rect.minY) + Double(rect.height) / 2
     context.text(yl, x: x, y: cy, style: yLabelStyle ?? axisLabelStyle)
@@ -288,55 +289,6 @@ extension Axes {
 
   private var axisLabelStyle: TextStyle {
     TextStyle(fontFamily: style.fontFamily, fontSize: style.labelFontSize, anchor: .middle)
-  }
-
-  // MARK: Legend
-
-  private func renderLegend(_ context: DrawingContext, rect: CGRect) {
-    let labeled = dataSeries.filter { $0.label != nil }
-    guard !labeled.isEmpty else { return }
-    let lineH: Double = 18
-    let pad: Double = 8
-    let swatchW: Double = 20
-    let boxW: Double = 120
-    let boxH = Double(labeled.count) * lineH + pad * 2
-    let origin = legendOrigin(rect: rect, boxWidth: boxW, boxHeight: boxH)
-    context.saveState()
-    context.setFillColor(Color(red: 1, green: 1, blue: 1, alpha: 0.85))
-    context.rect(origin.x, origin.y, boxW, boxH)
-    context.fillPath()
-    context.setStrokeColor(.darkGray)
-    context.setStrokeWidth(0.5)
-    context.rect(origin.x, origin.y, boxW, boxH)
-    context.strokePath()
-    let labelStyle = TextStyle(
-      fontFamily: style.fontFamily, fontSize: 10, anchor: .start)
-    for (idx, series) in labeled.enumerated() {
-      let y = origin.y + pad + Double(idx) * lineH + lineH / 2
-      context.setStrokeColor(series.color)
-      context.setStrokeWidth(series.lineWidth > 0 ? series.lineWidth : style.lineWidth)
-      context.moveTo(origin.x + pad, y)
-      context.lineTo(origin.x + pad + swatchW, y)
-      context.strokePath()
-      context.text(series.label!, x: origin.x + pad + swatchW + 4, y: y + 4, style: labelStyle)
-    }
-    context.restoreState()
-  }
-
-  private func legendOrigin(rect: CGRect, boxWidth: Double, boxHeight: Double) -> (
-    x: Double, y: Double
-  ) {
-    let pad: Double = 8
-    switch legendPosition {
-    case .topRight:
-      return (Double(rect.maxX) - boxWidth - pad, Double(rect.minY) + pad)
-    case .topLeft:
-      return (Double(rect.minX) + pad, Double(rect.minY) + pad)
-    case .bottomRight:
-      return (Double(rect.maxX) - boxWidth - pad, Double(rect.maxY) - boxHeight - pad)
-    case .bottomLeft:
-      return (Double(rect.minX) + pad, Double(rect.maxY) - boxHeight - pad)
-    }
   }
 
   // MARK: Heatmap rendering

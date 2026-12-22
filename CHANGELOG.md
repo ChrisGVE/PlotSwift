@@ -15,15 +15,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Line and scatter plots** — `Axes.plot(_:_:)` for connected line series and
   `Axes.scatter(_:_:)` for marker-only series, both with automatic color cycling;
   `step` and `stem` variants.
-- **Bar charts** — `Axes.bar(_:_:)` with a `bottom` parameter for stacking, and
-  `Axes.stackplot(_:_:)` for stacked areas.
+- **Bar charts** — `Axes.bar(_:_:)` with a `bottom` parameter for stacking,
+  horizontal bars with `Axes.barh(_:_:)`, and `Axes.stackplot(_:_:)` for stacked
+  areas.
 - **Histograms** — `Axes.hist(_:bins:)` with four binning strategies (`auto`,
   `count`, `edges`, `width`), density normalization, and cumulative mode.
 - **Statistical plots** — `boxplot`, `violinplot`, `kdeplot`, `ecdfplot`,
   `pointplot`, `countplot`, and grouped `lineplot` / `scatterplot`.
 - **Images and fields** — `heatmap`, `imshow`, `pcolormesh`, `quiver`,
-  `streamplot`, `eventplot`, and a standalone `Colorbar`.
-- **Annotations** — `Axes.annotate` for text with optional arrows; `axhline` /
+  `streamplot`, `eventplot`, and a `Colorbar` that can stand alone or be placed
+  beside a plot with `Axes.colorbar`.
+- **Annotations** — `Axes.annotate` for text with an optional straight, curved or
+  wedge-shaped arrow; `axhline` /
   `axvline` reference lines; `axhspan` / `axvspan` shaded bands.
 - **Error bars and fills** — `Axes.errorbar` with symmetric, per-point and
   asymmetric errors; `Axes.fillBetween` to shade between two curves.
@@ -38,7 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   interpolates linearly.
 - **Ticks, ranges and transforms** — `TickGenerator` and tick formatters,
   `DataRange`, `AxisLimits`, `LinearTransform` and `LogTransform`.
-- **Legend and grid** — `Axes.legend(position:)` with four corner positions, and
+- **Legend and grid** — `Axes.legend(position:)` with four corner positions, listing
+  lines, markers, bars and filled areas, and
   `Axes.grid(_:color:lineStyle:lineWidth:)`.
 - **Animation** — `AnimationScene` for frame sequences, with PNG frame export.
 - **Benchmarking** — `PlotBenchmark` measures render time and SVG size.

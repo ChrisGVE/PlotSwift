@@ -57,8 +57,10 @@ public final class Colorbar {
   private static let stripeCount = 256
   private static let tickLength: Double = 4
   private static let tickGap: Double = 3
-  private static var tickFontSize: Double { PlotStyle.current.tickFontSize }
   private static let labelFontSize: Double = 11
+  /// Distance from the bar to the centre of its label.
+  private static let verticalLabelOffset: Double = 40
+  private static let horizontalLabelOffset: Double = 28
 
   // MARK: Init
 
@@ -85,20 +87,35 @@ public final class Colorbar {
 
   // MARK: Rendering
 
-  /// Renders the colorbar into `context` within `rect`.
+  /// Renders the colorbar into `context`: the gradient fills `rect`, the ticks and
+  /// the label go to its right (vertical) or below it (horizontal).
   ///
   /// - Parameters:
   ///   - context: The drawing context to append commands to.
-  ///   - rect: The bounding rectangle for the entire colorbar widget.
+  ///   - rect: The rectangle of the gradient bar.
   public func render(to context: DrawingContext, in rect: CGRect) {
+    render(to: context, in: rect, style: .current)
+  }
+
+  /// Renders the colorbar with the fonts and line color of `style`.
+  func render(to context: DrawingContext, in rect: CGRect, style: PlotStyle) {
     context.saveState()
     drawGradient(to: context, in: rect)
-    drawBorder(to: context, in: rect)
-    drawTicks(to: context, in: rect)
+    drawBorder(to: context, in: rect, style: style)
+    drawTicks(to: context, in: rect, style: style)
     if let labelText = label {
-      drawLabel(labelText, to: context, in: rect)
+      drawLabel(labelText, to: context, in: rect, style: style)
     }
     context.restoreState()
+  }
+
+  /// Space the ticks and the label take beside the bar.
+  var decorationSpace: Double {
+    let vertical = orientation == .vertical
+    // Without a label, leave room for the tick labels only.
+    guard label != nil else { return vertical ? 34 : 20 }
+    let offset = vertical ? Self.verticalLabelOffset : Self.horizontalLabelOffset
+    return offset + Self.labelFontSize
   }
 
   // MARK: Private rendering helpers
@@ -120,8 +137,8 @@ public final class Colorbar {
     }
   }
 
-  private func drawBorder(to ctx: DrawingContext, in rect: CGRect) {
-    ctx.setStrokeColor(.black)
+  private func drawBorder(to ctx: DrawingContext, in rect: CGRect, style: PlotStyle) {
+    ctx.setStrokeColor(style.axesColor)
     ctx.setStrokeWidth(0.5)
     ctx.rect(
       Double(rect.origin.x), Double(rect.origin.y),
@@ -130,18 +147,20 @@ public final class Colorbar {
     ctx.strokePath()
   }
 
-  private func drawTicks(to ctx: DrawingContext, in rect: CGRect) {
+  private func drawTicks(to ctx: DrawingContext, in rect: CGRect, style: PlotStyle) {
     let ticks = resolvedTicks()
     let tickStyle = TextStyle(
-      fontFamily: PlotStyle.current.fontFamily,
-      fontSize: Self.tickFontSize,
+      fontFamily: style.fontFamily,
+      fontSize: style.tickFontSize,
+      color: style.axesColor,
       anchor: orientation == .vertical ? .start : .middle
     )
-    ctx.setStrokeColor(.black)
+    ctx.setStrokeColor(style.axesColor)
     ctx.setStrokeWidth(0.5)
 
     for value in ticks where value >= vmin && value <= vmax {
-      let t = (value - vmin) / (vmax - vmin)
+      // A single-valued range has no extent: put its tick in the middle.
+      let t = vmax > vmin ? (value - vmin) / (vmax - vmin) : 0.5
       renderTick(t: t, value: value, style: tickStyle, to: ctx, in: rect)
     }
   }
@@ -161,23 +180,26 @@ public final class Colorbar {
       ctx.moveTo(x1, y)
       ctx.lineTo(x1 + tLen, y)
       ctx.strokePath()
-      ctx.text(labelStr, x: x1 + tLen + gap, y: y - Self.tickFontSize * 0.35, style: style)
+      ctx.text(labelStr, x: x1 + tLen + gap, y: y, style: style)
     } else {
       let x = Double(rect.minX) + t * Double(rect.width)
-      let y1 = Double(rect.minY)
+      let y1 = Double(rect.maxY)
       ctx.moveTo(x, y1)
-      ctx.lineTo(x, y1 - tLen)
+      ctx.lineTo(x, y1 + tLen)
       ctx.strokePath()
-      ctx.text(labelStr, x: x, y: y1 - tLen - gap, style: style)
+      // Text is centred on y, so go down by half its height as well.
+      ctx.text(labelStr, x: x, y: y1 + tLen + gap + style.fontSize / 2, style: style)
     }
   }
 
-  private func drawLabel(_ text: String, to ctx: DrawingContext, in rect: CGRect) {
+  private func drawLabel(
+    _ text: String, to ctx: DrawingContext, in rect: CGRect, style: PlotStyle
+  ) {
     let style = TextStyle(
-      fontFamily: PlotStyle.current.fontFamily,
-      fontSize: Self.labelFontSize, fontWeight: .bold, anchor: .middle)
+      fontFamily: style.fontFamily,
+      fontSize: Self.labelFontSize, fontWeight: .bold, color: style.axesColor, anchor: .middle)
     if orientation == .vertical {
-      let cx = Double(rect.maxX) + 40
+      let cx = Double(rect.maxX) + Self.verticalLabelOffset
       let cy = Double(rect.midY)
       ctx.translate(cx, cy)
       ctx.rotate(-.pi / 2)
@@ -186,7 +208,7 @@ public final class Colorbar {
       ctx.popTransform()
     } else {
       let cx = Double(rect.midX)
-      let cy = Double(rect.minY) - 28
+      let cy = Double(rect.maxY) + Self.horizontalLabelOffset
       ctx.text(text, x: cx, y: cy, style: style)
     }
   }
@@ -216,6 +238,9 @@ extension Axes {
 
   /// Attaches a colorbar to this axes and returns it.
   ///
+  /// The plot shrinks to make room: a vertical colorbar is drawn to its right, a
+  /// horizontal one below it. An axes has one colorbar; a second call replaces it.
+  ///
   /// - Parameters:
   ///   - palette: The continuous palette for the gradient.
   ///   - vmin: Data value at the low end.
@@ -237,5 +262,54 @@ extension Axes {
     )
     self.colorbar = cb
     return cb
+  }
+}
+
+// MARK: - Colorbar layout
+
+extension Axes {
+
+  private enum ColorbarLayout {
+    /// Thickness of the gradient bar.
+    static let thickness = 15.0
+    /// Distance between the bar and the plot with its labels.
+    static let gap = 8.0
+  }
+
+  /// Where the plot and the colorbars go within ``plotArea``.
+  ///
+  /// Axes sharing an x-axis share one plot rectangle, so the colorbars of all of
+  /// them are taken into account.
+  var layout: (area: PlotArea, colorbars: [(Colorbar, CGRect)]) {
+    let owner = twinParent ?? self
+    let colorbars = ([owner] + owner.twins).compactMap { $0.colorbar }
+
+    // Take a strip for each colorbar off the right or the bottom of the plot area.
+    var bounds = plotArea.bounds
+    var barOrigins: [CGFloat] = []
+    for colorbar in colorbars {
+      let strip = CGFloat(
+        ColorbarLayout.gap + ColorbarLayout.thickness + colorbar.decorationSpace)
+      if colorbar.orientation == .vertical {
+        bounds.size.width -= strip
+        barOrigins.append(bounds.maxX + CGFloat(ColorbarLayout.gap))
+      } else {
+        bounds.size.height -= strip
+        barOrigins.append(bounds.maxY + CGFloat(ColorbarLayout.gap))
+      }
+    }
+
+    // Each bar runs along the full side of the plot that remains.
+    let area = PlotArea(bounds: bounds, margins: plotArea.margins)
+    let plot = area.plotRect
+    let thickness = CGFloat(ColorbarLayout.thickness)
+    let placed = zip(colorbars, barOrigins).map { colorbar, origin in
+      let rect =
+        colorbar.orientation == .vertical
+        ? CGRect(x: origin, y: plot.minY, width: thickness, height: plot.height)
+        : CGRect(x: plot.minX, y: origin, width: plot.width, height: thickness)
+      return (colorbar, rect)
+    }
+    return (area, placed)
   }
 }

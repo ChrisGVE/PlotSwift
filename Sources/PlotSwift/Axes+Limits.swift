@@ -30,8 +30,7 @@ extension Axes {
   private var xValues: [Double] {
     var values = dataSeries.flatMap { $0.x }
     for b in barSeriesList {
-      values.append(contentsOf: b.x.map { $0 - b.width / 2 })
-      values.append(contentsOf: b.x.map { $0 + b.width / 2 })
+      values += b.orientation == .vertical ? b.positionValues : b.lengthValues
     }
     for f in fillBetweens { values.append(contentsOf: f.x) }
     return values
@@ -41,17 +40,29 @@ extension Axes {
   private var yValues: [Double] {
     var values = dataSeries.flatMap { $0.y }
     for b in barSeriesList {
-      for (i, h) in b.heights.enumerated() {
-        let base = i < b.bottom.count ? b.bottom[i] : 0
-        values.append(base)
-        values.append(base + h)
-      }
+      values += b.orientation == .vertical ? b.lengthValues : b.positionValues
     }
     for f in fillBetweens {
       values.append(contentsOf: f.y1)
       if let y2 = f.y2 { values.append(contentsOf: y2) } else { values.append(0) }
     }
     return values
+  }
+}
+
+extension BarSeries {
+
+  /// Both edges of every bar on the axis along which the bars are placed.
+  fileprivate var positionValues: [Double] {
+    x.flatMap { [$0 - width / 2, $0 + width / 2] }
+  }
+
+  /// Both ends of every bar on the axis along which its length is measured.
+  fileprivate var lengthValues: [Double] {
+    heights.enumerated().flatMap { i, height -> [Double] in
+      let base = i < bottom.count ? bottom[i] : 0
+      return [base, base + height]
+    }
   }
 }
 

@@ -138,6 +138,18 @@ ax.legend(position: .bottomLeft)
 
 ``LegendPosition`` options: `.topRight`, `.topLeft`, `.bottomRight`, `.bottomLeft`.
 
+Lines and markers are listed first, then bars and histograms, then filled areas.
+
+## Colorbar
+
+``Axes/colorbar(palette:vmin:vmax:label:orientation:)`` shows which value each color
+stands for. The plot shrinks to make room for it:
+
+```swift
+ax.colorbar(palette: .viridis, vmin: 0, vmax: 100, label: "Intensity")
+ax.colorbar(palette: .viridis, vmin: 0, vmax: 100, orientation: .horizontal)  // below
+```
+
 ## Axis Limits
 
 ```swift
@@ -199,6 +211,9 @@ ax.annotate("peak",
             arrowprops: ArrowProps(arrowStyle: .simple, color: .black),
             fontsize: 11)
 ```
+
+``ArrowStyle`` options: `.simple` (straight line), `.fancy` (curved line with a filled
+head) and `.wedge` (filled triangle that narrows towards the point).
 
 Reference lines span the full plot area:
 

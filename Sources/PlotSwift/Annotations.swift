@@ -78,11 +78,11 @@ public struct ArrowProps: Equatable, Sendable {
 
 /// Visual styles for annotation arrows.
 public enum ArrowStyle: Sendable, Equatable {
-  /// A simple line with arrowhead.
+  /// A straight line with an open arrowhead.
   case simple
-  /// A curved arrow.
+  /// A curved line with a filled arrowhead.
   case fancy
-  /// A wedge-shaped arrow.
+  /// A filled triangle, wide at the text and pointed at the target.
   case wedge
 }
 

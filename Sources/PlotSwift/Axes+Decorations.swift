@@ -24,8 +24,11 @@ extension Axes {
       for i in 0..<bar.x.count {
         let base = i < bar.bottom.count ? bar.bottom[i] : 0
         let top = base + bar.heights[i]
-        let (px1, py1) = transform.dataToPixel(x: bar.x[i] - bar.width / 2, y: base)
-        let (px2, py2) = transform.dataToPixel(x: bar.x[i] + bar.width / 2, y: top)
+        let near = bar.x[i] - bar.width / 2
+        let far = bar.x[i] + bar.width / 2
+        let vertical = bar.orientation == .vertical
+        let (px1, py1) = transform.dataToPixel(x: vertical ? near : base, y: vertical ? base : near)
+        let (px2, py2) = transform.dataToPixel(x: vertical ? far : top, y: vertical ? top : far)
         context.setFillColor(bar.color)
         context.setStrokeColor(bar.edgeColor)
         context.setStrokeWidth(bar.edgeWidth)
@@ -222,32 +225,5 @@ extension Axes {
     context.moveTo(pxHi, py - capsize)
     context.lineTo(pxHi, py + capsize)
     context.strokePath()
-  }
-
-  private func renderAnnotationArrow(
-    _ context: DrawingContext,
-    from tp: (Double, Double), to target: (Double, Double),
-    arrow: ArrowProps
-  ) {
-    context.saveState()
-    context.setStrokeColor(arrow.color)
-    context.setStrokeWidth(arrow.lineWidth)
-    context.moveTo(tp.0, tp.1)
-    context.lineTo(target.0, target.1)
-    context.strokePath()
-    let dx = target.0 - tp.0
-    let dy = target.1 - tp.1
-    let len = sqrt(dx * dx + dy * dy)
-    if len > 0 {
-      let hl = 8.0
-      let ux = dx / len
-      let uy = dy / len
-      context.moveTo(target.0, target.1)
-      context.lineTo(target.0 - hl * ux + 3 * uy, target.1 - hl * uy - 3 * ux)
-      context.moveTo(target.0, target.1)
-      context.lineTo(target.0 - hl * ux - 3 * uy, target.1 - hl * uy + 3 * ux)
-      context.strokePath()
-    }
-    context.restoreState()
   }
 }

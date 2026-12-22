@@ -7,62 +7,108 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-04-07
-
-Initial release.
-
 ### Added
 
-- **Drawing primitives** — `DrawingContext` with a retained `DrawingCommand` list
-  supporting paths (`moveTo`, `lineTo`, `curveTo`, `quadCurveTo`, `closePath`),
-  shapes (`rect`, `ellipse`, `circle`, `arc`), text, and full 2-D transform stack
-  (`translate`, `scale`, `rotate`, `saveState`, `restoreState`).
 - **Figure / Axes API** — `Figure` container with `addAxes(rect:)` and
   `addSubplot(rows:cols:index:)` for single and grid layouts; module-level
   `subplots(rows:cols:figsize:)` convenience mirroring matplotlib's signature.
 - **Line and scatter plots** — `Axes.plot(_:_:)` for connected line series and
-  `Axes.scatter(_:_:)` for marker-only series, both with automatic color cycling.
-- **Bar charts** — `Axes.bar(_:_:)` for vertical bars and `Axes.barh(_:_:)` for
-  horizontal bars, with `bottom`/`left` parameters for stacking.
+  `Axes.scatter(_:_:)` for marker-only series, both with automatic color cycling;
+  `step` and `stem` variants.
+- **Bar charts** — `Axes.bar(_:_:)` with a `bottom` parameter for stacking, and
+  `Axes.stackplot(_:_:)` for stacked areas.
 - **Histograms** — `Axes.hist(_:bins:)` with four binning strategies (`auto`,
   `count`, `edges`, `width`), density normalization, and cumulative mode.
-- **Color system** — `Color` type with RGB, hex-string, and named-color
-  construction; alpha support; `withAlpha(_:)` derivation; full set of named
-  constants (black, white, red, green, blue, yellow, cyan, magenta, orange,
-  purple, gray, lightGray, darkGray, clear).
-- **Color palettes** — `ColorPalette` with ten categorical palettes (`tab10`,
-  `tab20`, `set1`, `set2`, `set3`, `paired`, `dark2`, `accent`, `pastel1`,
-  `pastel2`) and seven continuous/diverging palettes (`viridis`, `plasma`,
-  `magma`, `inferno`, `coolwarm`, `rdylgn`, `spectral`); `color(at:)` for
-  linear interpolation.
-- **Tick generation** — `TickGenerator` for human-friendly axis tick positions
-  and labels; `DataRange.niceExpanded(targetTicks:)` for axis boundary rounding.
-- **Coordinate transform** — `CoordinateTransform` protocol and `LinearTransform`
-  concrete type mapping data space to pixel space.
-- **SVG export** — `DrawingContext.renderToSVG(size:)` and `Figure.renderToSVG()`
-  producing a complete `<svg>` document.
-- **PNG export** — `DrawingContext.renderToPNG(size:scale:)` and
-  `Figure.renderToPNG(scale:)` with optional Retina scale factor.
-- **PDF export** — `DrawingContext.renderToPDF(size:)` and `Figure.renderToPDF()`
-  via CoreGraphics PDF context.
-- **Annotations** — `Axes.annotate(_:xy:xytext:arrowprops:)` for labelled arrows
-  with `ArrowStyle` options (simple, fancy, wedge); `Axes.axhline` /
-  `Axes.axvline` for reference lines; `Axes.axhspan` / `Axes.axvspan` for
-  shaded bands.
-- **Error bars** — `Axes.errorbar(_:_:yerr:xerr:)` with symmetric, per-point
-  symmetric, and asymmetric `ErrorBarValue` specifications and a configurable
-  cap size.
-- **Fill between** — `Axes.fillBetween(_:_:_:)` to shade the region between two
-  curves or between a curve and zero, with optional edge stroke.
-- **Styling types** — `TextStyle` (font family, size, weight, anchor),
-  `LineStyle` (solid, dashed, dotted, dash-dot, none), `MarkerStyle` (circle,
-  square, diamond, triangle variants, plus, cross, star, dot).
-- **Legend and grid** — `Axes.legend(position:)` with four corner positions
-  (topRight, topLeft, bottomRight, bottomLeft); `Axes.grid(_:color:lineStyle:lineWidth:)`.
-- **DocC documentation catalog** — landing page, Getting Started article,
-  Plotting Guide, and Export Formats article.
-- **Multi-platform support** — iOS 15+, macOS 12+, visionOS 1+, watchOS 8+,
-  tvOS 15+.
+- **Statistical plots** — `boxplot`, `violinplot`, `kdeplot`, `ecdfplot`,
+  `pointplot`, `countplot`, and grouped `lineplot` / `scatterplot`.
+- **Images and fields** — `heatmap`, `imshow`, `pcolormesh`, `quiver`,
+  `streamplot`, `eventplot`, and a standalone `Colorbar`.
+- **Annotations** — `Axes.annotate` for text with optional arrows; `axhline` /
+  `axvline` reference lines; `axhspan` / `axvspan` shaded bands.
+- **Error bars and fills** — `Axes.errorbar` with symmetric, per-point and
+  asymmetric errors; `Axes.fillBetween` to shade between two curves.
+- **Styles** — `PlotStyle` and `setStyle(_:)` set the defaults for figure size,
+  background, fonts, line widths, palette, grid and axis lines, with five
+  predefined themes. A figure or axes keeps the style active at its creation.
+- **Logarithmic axes** — `Axes.setXScale(_:)` and `Axes.setYScale(_:)`, with ticks
+  on powers of ten; `TickGenerator.generateLogTicks(range:maxTicks:)`.
+- **Second y-axis** — `Axes.twinx()`, exported together with its parent axes.
+- **Color palettes** — `ColorPalette` with `tab10`, `set1`, `set2`, `set3`, and the
+  continuous `viridis`, `plasma`, `magma`, `inferno` and `coolwarm`; `color(at:)`
+  interpolates linearly.
+- **Ticks, ranges and transforms** — `TickGenerator` and tick formatters,
+  `DataRange`, `AxisLimits`, `LinearTransform` and `LogTransform`.
+- **Legend and grid** — `Axes.legend(position:)` with four corner positions, and
+  `Axes.grid(_:color:lineStyle:lineWidth:)`.
+- **Animation** — `AnimationScene` for frame sequences, with PNG frame export.
+- **Benchmarking** — `PlotBenchmark` measures render time and SVG size.
+- **Optional integrations** — plot methods for NumericSwift and ArraySwift types,
+  compiled only when those packages are present.
+- **More platforms** — visionOS 1+, watchOS 8+ and tvOS 15+.
+- **Documentation** — Getting Started, Plotting Guide and Export Formats articles.
 
-[Unreleased]: https://github.com/ChrisGVE/PlotSwift/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/ChrisGVE/PlotSwift/releases/tag/v0.1.0
+### Changed
+
+- The license is now Apache 2.0 instead of MIT.
+
+### Fixed
+
+- Bounds account for stroke width and translation.
+- The light font weight is applied when rendering text.
+
+## [0.1.0] - 2026-01-17
+
+### Added
+
+- **Color type** with multiple initialization options:
+  - RGB/RGBA constructors with values 0-1
+  - Hex string parsing (with/without `#`, 6 and 8 digit formats)
+  - Named color parsing (case insensitive, gray/grey variants)
+  - 14 predefined static colors (black, white, red, green, blue, yellow, cyan, magenta, orange, purple, gray, lightGray, darkGray, clear)
+  - `toHex()` conversion with optional alpha output
+  - `cgColor` property for CoreGraphics integration
+
+- **TextStyle** for text rendering configuration:
+  - Font family, size, and weight (normal, bold, light)
+  - Text color
+  - Text anchor alignment (start, middle, end)
+
+- **LineStyle** enum for stroke patterns:
+  - Solid (`-`), dashed (`--`), dotted (`:`), dash-dot (`-.`), none
+
+- **MarkerStyle** enum for scatter plot markers:
+  - Circle, square, diamond, triangles (up/down), plus, cross, star, dot
+
+- **DrawingCommand** enum for vector graphics operations:
+  - Path commands: moveTo, lineTo, curveTo, quadCurveTo, closePath
+  - Shape commands: rect, ellipse, arc
+  - Text rendering with style
+  - Style commands: setStrokeColor, setStrokeWidth, setFillColor, setAlpha
+  - Drawing operations: strokePath, fillPath, fillAndStrokePath
+  - Transform commands: translate, scale, rotate, pushTransform, popTransform
+  - State management: saveState, restoreState
+  - Clipping: clip
+
+- **DrawingContext** retained-mode vector graphics system:
+  - All drawing operations stored as commands for scale-free rendering
+  - Full 2D transformation stack support
+  - State stack for save/restore operations
+  - Bounds computation for drawn content
+  - Three export formats:
+    - PNG (raster) via CoreGraphics with configurable scale
+    - PDF (vector) via CoreGraphics
+    - SVG (vector) via string generation
+
+- **Documentation**:
+  - Comprehensive DocC documentation catalog
+  - Quick start guide with examples
+  - Installation instructions
+
+### Dependencies
+
+- Swift 5.9+
+- iOS 15.0+ / macOS 12.0+
+- Apple frameworks: CoreGraphics, CoreText, ImageIO (included in platforms)
+
+[Unreleased]: https://github.com/ChrisGVE/PlotSwift/compare/0.1.0...HEAD
+[0.1.0]: https://github.com/ChrisGVE/PlotSwift/releases/tag/0.1.0

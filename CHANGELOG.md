@@ -55,6 +55,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Bounds account for stroke width and translation.
 - The light font weight is applied when rendering text.
+- SVG output shows the same picture as PNG and PDF: it is no longer mirrored
+  vertically, strokes and fills are separate, `saveState` / `restoreState` and
+  nested transforms work, and nested clips intersect.
 
 ## [0.1.0] - 2026-01-17
 

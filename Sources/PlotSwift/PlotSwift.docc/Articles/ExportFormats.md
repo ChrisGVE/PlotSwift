@@ -103,8 +103,10 @@ let svgString = ctx.renderToSVG(size: CGSize(width: 800, height: 600))
 - Text is emitted as `<text>` elements with a `font-family` attribute derived
   from ``TextStyle/fontFamily``. Rendering depends on the viewer's available
   fonts.
-- Clip regions are not yet supported in the SVG renderer; clipping applied via
-  ``DrawingContext`` state is silently ignored in SVG output.
+- A path takes the transform in force when it is started. Changing the
+  transform between two points of one path is not reflected in SVG output.
+- Clip regions use the ids `clip1`, `clip2`, and so on. Rename them when placing
+  several exported documents inline in one HTML page.
 - The `<svg>` element uses a fixed `viewBox` matching the supplied `size`
   parameter; responsive scaling via CSS must be applied by the caller.
 

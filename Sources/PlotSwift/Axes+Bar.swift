@@ -50,6 +50,12 @@ public struct BarSeries: Sendable {
   /// `.vertical` for ``Axes/bar(_:_:width:bottom:color:edgeColor:edgeWidth:label:)``,
   /// `.horizontal` for ``Axes/barh(_:_:height:left:color:edgeColor:edgeWidth:label:)``.
   public internal(set) var orientation: Orientation = .vertical
+  /// The width of each bar when they differ, as in a histogram with unequal bins;
+  /// `nil` when every bar is `width` wide.
+  internal var individualWidths: [Double]?
+
+  /// The width of the bar at `index`.
+  internal func width(at index: Int) -> Double { individualWidths?[index] ?? width }
 }
 
 // MARK: - Axes + Bar
@@ -196,6 +202,8 @@ extension Axes {
       edgeColor: edgeColor, edgeWidth: 0.5,
       label: label
     )
+    barSeriesList[barSeriesList.count - 1].individualWidths =
+      zip(edges, edges.dropFirst()).map { $1 - $0 }
     return (counts, edges)
   }
 }

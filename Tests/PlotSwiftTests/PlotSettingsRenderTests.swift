@@ -86,6 +86,20 @@ struct HorizontalBarRenderTests {
   }
 }
 
+@Suite("Histogram bins")
+struct HistogramRenderTests {
+
+  @Test("bins of unequal width are drawn from edge to edge")
+  func unequalBins() {
+    let ax = makeAxes()
+    ax.hist([0.5, 5, 9], bins: .edges([0, 1, 10]), color: .red)
+    let bars = rects(ax, filled: .red)
+    #expect(abs(bars[1].width - 9 * bars[0].width) < 1e-6)
+    #expect(abs(bars[0].maxX - bars[1].minX) < 1e-6)
+    #expect(ax.effectiveLimits().xRange.max >= 10)
+  }
+}
+
 @Suite("Colorbar beside a plot")
 struct ColorbarLayoutTests {
 

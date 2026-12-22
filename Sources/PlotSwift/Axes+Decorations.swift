@@ -24,8 +24,8 @@ extension Axes {
       for i in 0..<bar.x.count {
         let base = i < bar.bottom.count ? bar.bottom[i] : 0
         let top = base + bar.heights[i]
-        let near = bar.x[i] - bar.width / 2
-        let far = bar.x[i] + bar.width / 2
+        let near = bar.x[i] - bar.width(at: i) / 2
+        let far = bar.x[i] + bar.width(at: i) / 2
         let vertical = bar.orientation == .vertical
         let (px1, py1) = transform.dataToPixel(x: vertical ? near : base, y: vertical ? base : near)
         let (px2, py2) = transform.dataToPixel(x: vertical ? far : top, y: vertical ? top : far)

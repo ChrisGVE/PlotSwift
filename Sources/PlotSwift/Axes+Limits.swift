@@ -54,7 +54,7 @@ extension BarSeries {
 
   /// Both edges of every bar on the axis along which the bars are placed.
   fileprivate var positionValues: [Double] {
-    x.flatMap { [$0 - width / 2, $0 + width / 2] }
+    x.enumerated().flatMap { [$1 - width(at: $0) / 2, $1 + width(at: $0) / 2] }
   }
 
   /// Both ends of every bar on the axis along which its length is measured.

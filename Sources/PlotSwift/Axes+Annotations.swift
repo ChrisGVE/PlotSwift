@@ -107,9 +107,8 @@ extension Axes {
 
   /// Plots data points with error bars.
   ///
-  /// Points and bars are one ``ArtistGroup`` on ``artists``, named by the index of the
-  /// point.
-  /// - Returns: The ``DataSeries`` of the points.
+  /// - Returns: The points, a ``DataSeries``, and their bars, an ``ErrorBarData``, as one
+  ///   group, named by the index of the point.
   @discardableResult
   public func errorbar(
     _ x: [Double], _ y: [Double],
@@ -121,7 +120,7 @@ extension Axes {
     capsize: Double = 3.0,
     marker: MarkerStyle = .circle,
     label: String? = nil
-  ) -> DataSeries {
+  ) -> ArtistGroup {
     let series = DataSeries(
       x: x, y: y, label: label, color: color ?? nextColor(),
       lineStyle: lineStyle, marker: marker,
@@ -132,7 +131,8 @@ extension Axes {
       color: series.color,
       lineWidth: lineWidth,
       capsize: capsize)
-    addArtist(ArtistGroup([series, bars]))
-    return series
+    let group = ArtistGroup([series, bars])
+    addArtist(group)
+    return group
   }
 }

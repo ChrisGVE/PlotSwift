@@ -191,7 +191,7 @@ struct PickGroupTests {
 
     let series = plot.axes.errorbar([5, 6, 7], [5, 5, 5], yerr: .symmetric(2), lineStyle: .none)
     let errors = plot.axes.artists[1]
-    #expect(errors !== series)
+    #expect(errors === series)
     expect(plot.pick(6, 6.5), errors, item: 1, "bar")
     expect(plot.pick(7, 5), errors, item: 2, "marker")
 

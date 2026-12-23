@@ -38,7 +38,7 @@ extension Axes {
     label: String? = nil
   ) {
     guard !x.isEmpty, x.count == y.count else { return }
-    let c = color ?? colorCycle.next()
+    let c = color ?? nextColor()
     let positions = x.indices.map { Double($0 + 1) }
 
     // Connect means with a line.
@@ -69,7 +69,7 @@ extension Axes {
   ///   - color: Bar fill color; cycles automatically when `nil`.
   public func countplot(_ categories: [String], color: Color? = nil) {
     guard !categories.isEmpty else { return }
-    let c = color ?? colorCycle.next()
+    let c = color ?? nextColor()
 
     // Preserve insertion order for consistent bar positions.
     var seen: [String: Int] = [:]
@@ -119,7 +119,7 @@ extension Axes {
     let styleGroups = style.map { groupIndices(by: $0, count: x.count) }
 
     for (groupIdx, (key, indices)) in groups.enumerated() {
-      let c = colorCycle.next()
+      let c = nextColor()
       let gx = indices.map { x[$0] }
       let gy = indices.map { y[$0] }
       let ls = resolveLineStyle(
@@ -158,7 +158,7 @@ extension Axes {
 
     let groups = groupIndices(by: hue, count: x.count)
     for (key, indices) in groups {
-      let c = colorCycle.next()
+      let c = nextColor()
       let gx = indices.map { x[$0] }
       let gy = indices.map { y[$0] }
       let sz: [Double]? = size.map { s in indices.map { scaledSize(s[$0], all: s) } }
@@ -243,7 +243,7 @@ extension Axes {
       scatter(x, y, color: color, label: label)
       return
     }
-    let c = color ?? colorCycle.next()
+    let c = color ?? nextColor()
     for i in 0..<min(x.count, sizes.count) {
       let lbl = i == 0 ? label : nil
       scatter([x[i]], [y[i]], color: c, markerSize: sizes[i], label: lbl)
@@ -277,7 +277,7 @@ extension Axes {
     guard !x.isEmpty,
       x.count == y.count, x.count == u.count, x.count == v.count
     else { return }
-    let c = color ?? colorCycle.next()
+    let c = color ?? nextColor()
     for i in x.indices {
       let x1 = x[i] + u[i] * scale
       let y1 = y[i] + v[i] * scale
@@ -313,7 +313,7 @@ extension Axes {
     guard !x.isEmpty, !y.isEmpty,
       u.count == y.count, v.count == y.count
     else { return }
-    let c = color ?? colorCycle.next()
+    let c = color ?? nextColor()
     let step = streamStepSize(x: x, y: y)
     for seed in streamSeeds(x: x, y: y, density: density) {
       var (px, py) = seed

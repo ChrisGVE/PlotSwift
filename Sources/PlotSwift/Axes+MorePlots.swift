@@ -84,7 +84,7 @@ extension Axes {
     label: String? = nil
   ) {
     guard !x.isEmpty, x.count == y.count else { return }
-    let c = color ?? colorCycle.next()
+    let c = color ?? nextColor()
     for i in x.indices {
       plot([x[i], x[i]], [baseline, y[i]], color: c, lineWidth: 1.0)
     }
@@ -115,7 +115,7 @@ extension Axes {
         ? layer : Array(repeating: 0.0, count: x.count)
       let previous = cumulative
       cumulative = zip(cumulative, normalized).map(+)
-      let c = colors?[safe: i] ?? colorCycle.next()
+      let c = colors?[safe: i] ?? nextColor()
       let lbl = labels?[safe: i]
       fillBetween(x, cumulative, previous, color: c, alpha: 0.7, label: lbl)
     }
@@ -177,7 +177,7 @@ extension Axes {
     lineWidth: Double = 0.7
   ) {
     guard !positions.isEmpty else { return }
-    let c = color ?? colorCycle.next()
+    let c = color ?? nextColor()
     switch orientation {
     case .horizontal:
       for pos in positions {

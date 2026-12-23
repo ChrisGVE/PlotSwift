@@ -27,7 +27,7 @@ extension Axes {
       text: text, point: xy,
       textPosition: xytext, arrowProps: arrowprops,
       fontSize: fontsize, color: color)
-    annotations.append(ann)
+    addArtist(ann)
   }
 
   /// Draws a horizontal reference line spanning the full x-axis at the given y value.
@@ -37,7 +37,7 @@ extension Axes {
     lineStyle: LineStyle = .solid,
     lineWidth: Double = 1.0
   ) {
-    referenceLines.append(
+    addArtist(
       ReferenceLine(
         axis: .horizontal(y: y),
         color: color, lineStyle: lineStyle, lineWidth: lineWidth))
@@ -50,7 +50,7 @@ extension Axes {
     lineStyle: LineStyle = .solid,
     lineWidth: Double = 1.0
   ) {
-    referenceLines.append(
+    addArtist(
       ReferenceLine(
         axis: .vertical(x: x),
         color: color, lineStyle: lineStyle, lineWidth: lineWidth))
@@ -61,7 +61,7 @@ extension Axes {
     ymin: Double, ymax: Double,
     color: Color = .blue, alpha: Double = 0.3
   ) {
-    referenceSpans.append(
+    addArtist(
       ReferenceSpan(
         axis: .horizontal(yMin: ymin, yMax: ymax),
         color: color, alpha: alpha))
@@ -72,7 +72,7 @@ extension Axes {
     xmin: Double, xmax: Double,
     color: Color = .blue, alpha: Double = 0.3
   ) {
-    referenceSpans.append(
+    addArtist(
       ReferenceSpan(
         axis: .vertical(xMin: xmin, xMax: xmax),
         color: color, alpha: alpha))
@@ -87,10 +87,10 @@ extension Axes {
   ) {
     let fill = FillBetween(
       x: x, y1: y1, y2: y2,
-      color: color ?? colorCycle.next(),
+      color: color ?? nextColor(),
       alpha: alpha, edgeColor: edgeColor,
       edgeWidth: edgeWidth, label: label)
-    fillBetweens.append(fill)
+    addArtist(fill)
   }
 
   /// Plots data points with error bars.
@@ -110,28 +110,13 @@ extension Axes {
       x, y, color: color, lineStyle: lineStyle,
       lineWidth: lineWidth, marker: marker, label: label)
 
-    // Store error bar data as an annotation-like structure
-    // Error bars are rendered during the axes render pass
-    let errAnnotation = ErrorBarData(
-      x: x, y: y,
-      yerr: yerr, xerr: xerr,
-      color: series.color,
-      lineWidth: lineWidth,
-      capsize: capsize)
-    errorBarData.append(errAnnotation)
+    addArtist(
+      ErrorBarData(
+        x: x, y: y,
+        yerr: yerr, xerr: xerr,
+        color: series.color,
+        lineWidth: lineWidth,
+        capsize: capsize))
     return series
   }
-}
-
-// MARK: - ErrorBarData
-
-/// Internal storage for error bar rendering data.
-struct ErrorBarData {
-  let x: [Double]
-  let y: [Double]
-  let yerr: ErrorBarValue?
-  let xerr: ErrorBarValue?
-  let color: Color
-  let lineWidth: Double
-  let capsize: Double
 }

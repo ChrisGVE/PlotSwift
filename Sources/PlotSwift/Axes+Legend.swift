@@ -11,60 +11,20 @@
 import CoreGraphics
 import Foundation
 
-// MARK: - LegendEntry
-
-/// One line of the legend: a label and the sample drawn in front of it.
-private struct LegendEntry {
-  enum Sample {
-    /// A line, for line and marker series.
-    case line(color: Color, width: Double)
-    /// A filled box, for bars and filled areas.
-    case box(fill: Color, edge: Color?, edgeWidth: Double)
-  }
-
-  let label: String
-  let sample: Sample
-}
-
 // MARK: - Axes legend rendering
 
 extension Axes {
 
-  /// The labelled items of this axes: lines and markers first, then bars, then
-  /// filled areas, each in the order they were added.
-  private var legendEntries: [LegendEntry] {
-    let lines = dataSeries.compactMap { series in
-      series.label.map {
-        LegendEntry(
-          label: $0,
-          sample: .line(
-            color: series.color,
-            width: series.lineWidth > 0 ? series.lineWidth : style.lineWidth))
-      }
-    }
-    let bars = barSeriesList.compactMap { bar in
-      bar.label.map {
-        LegendEntry(
-          label: $0,
-          sample: .box(fill: bar.color, edge: bar.edgeColor, edgeWidth: bar.edgeWidth))
-      }
-    }
-    let fills = fillBetweens.compactMap { fill in
-      fill.label.map {
-        LegendEntry(
-          label: $0,
-          sample: .box(fill: fill.color.withAlpha(fill.alpha), edge: nil, edgeWidth: 0))
-      }
-    }
-    return lines + bars + fills
-  }
-
-  func renderLegend(_ context: DrawingContext, rect: CGRect) {
-    let entries = legendEntries
+  /// Draws the visible artists that have a label, from the highest `zorder` to the
+  /// lowest, and in the order they were added where it is equal.
+  func renderLegend(in area: DrawingArea) {
+    let (context, rect) = (area.context, area.rect)
+    let entries = artists.filter { $0.isVisible && $0.label != nil }
+      .sorted { $0.zorder > $1.zorder }
     guard !entries.isEmpty else { return }
     let lineH: Double = 18
     let pad: Double = 8
-    let swatchW: Double = 20
+    let keySize = CGSize(width: 20, height: 10)
     let boxW: Double = 120
     let boxH = Double(entries.count) * lineH + pad * 2
     let origin = legendOrigin(rect: rect, boxWidth: boxW, boxHeight: boxH)
@@ -78,38 +38,15 @@ extension Axes {
     context.strokePath()
     let labelStyle = TextStyle(
       fontFamily: style.fontFamily, fontSize: 10, anchor: .start)
-    for (idx, entry) in entries.enumerated() {
+    for (idx, artist) in entries.enumerated() {
       let y = origin.y + pad + Double(idx) * lineH + lineH / 2
-      renderSample(entry.sample, context, x: origin.x + pad, y: y, width: swatchW)
-      context.text(entry.label, x: origin.x + pad + swatchW + 4, y: y, style: labelStyle)
+      let key = CGRect(
+        origin: CGPoint(x: origin.x + pad, y: y - keySize.height / 2), size: keySize)
+      area.isolated(alpha: artist.alpha) { artist.drawLegendKey(in: key, of: $0) }
+      context.text(
+        artist.label ?? "", x: origin.x + pad + keySize.width + 4, y: y, style: labelStyle)
     }
     context.restoreState()
-  }
-
-  /// Draws a legend sample starting at `x` and centred vertically on `y`.
-  private func renderSample(
-    _ sample: LegendEntry.Sample, _ context: DrawingContext,
-    x: Double, y: Double, width: Double
-  ) {
-    switch sample {
-    case .line(let color, let lineWidth):
-      context.setStrokeColor(color)
-      context.setStrokeWidth(lineWidth)
-      context.moveTo(x, y)
-      context.lineTo(x + width, y)
-      context.strokePath()
-    case .box(let fill, let edge, let edgeWidth):
-      let height: Double = 10
-      context.setFillColor(fill)
-      context.rect(x, y - height / 2, width, height)
-      if let edge, edgeWidth > 0 {
-        context.setStrokeColor(edge)
-        context.setStrokeWidth(edgeWidth)
-        context.fillAndStrokePath()
-      } else {
-        context.fillPath()
-      }
-    }
   }
 
   private func legendOrigin(rect: CGRect, boxWidth: Double, boxHeight: Double) -> (

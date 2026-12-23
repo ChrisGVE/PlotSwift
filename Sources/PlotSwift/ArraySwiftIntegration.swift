@@ -87,7 +87,7 @@
             markerSize: 0,
             seriesType: .scatter
           )
-          dataSeries.append(series)
+          addArtist(series)
         }
       }
     }

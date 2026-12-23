@@ -93,7 +93,7 @@ extension Axes {
   internal func addImageCell(
     x: Double, y: Double, width: Double, height: Double, color: Color
   ) {
-    barSeriesList.append(BarSeries(
+    addArtist(BarSeries(
       x: [x + width / 2], heights: [height], width: width,
       bottom: [y], color: color, edgeColor: color, edgeWidth: 0, label: nil))
   }

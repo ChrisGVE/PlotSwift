@@ -10,24 +10,6 @@
 
 import Foundation
 
-// MARK: - HeatmapData
-
-/// Stores the data and style for a single heatmap.
-public struct HeatmapData: Sendable {
-  /// Row-major 2D array; rows are y-axis, columns are x-axis.
-  public let values: [[Double]]
-  /// Color palette for mapping scalar values to color.
-  public let palette: ColorPalette
-  /// Whether to draw cell value text annotations.
-  public let annotate: Bool
-  /// Format string for cell annotations (e.g. `"%.1f"`).
-  public let fmt: String
-  /// Minimum value (maps to palette start).
-  public let vmin: Double
-  /// Maximum value (maps to palette end).
-  public let vmax: Double
-}
-
 // MARK: - Axes + Statistical
 
 extension Axes {
@@ -55,7 +37,7 @@ extension Axes {
     let pos = positions ?? data.indices.map { Double($0 + 1) }
     for (idx, group) in data.enumerated() {
       guard !group.isEmpty, idx < pos.count else { continue }
-      let fill = color ?? colorCycle.next()
+      let fill = color ?? nextColor()
       let x = pos[idx]
       let label = labels.flatMap { $0.indices.contains(idx) ? $0[idx] : nil }
       drawBox(group: group, x: x, width: widths, color: fill, label: label)
@@ -82,7 +64,7 @@ extension Axes {
     let pos = positions ?? data.indices.map { Double($0 + 1) }
     for (idx, group) in data.enumerated() {
       guard !group.isEmpty, idx < pos.count else { continue }
-      let fill = color ?? colorCycle.next()
+      let fill = color ?? nextColor()
       let x = pos[idx]
       drawViolin(group: group, x: x, halfWidth: widths / 2, color: fill, showMedian: showMedian)
     }
@@ -110,7 +92,7 @@ extension Axes {
     label: String? = nil
   ) {
     guard !data.isEmpty else { return }
-    let c = color ?? colorCycle.next()
+    let c = color ?? nextColor()
     let h = bandwidth ?? silvermanBandwidth(data)
     guard h > 0 else { return }
     let (xs, ys) = gaussianKDE(data: data, bandwidth: h, steps: 200)
@@ -119,7 +101,7 @@ extension Axes {
       let fb = FillBetween(
         x: xs, y1: ys, y2: Array(repeating: 0, count: xs.count),
         color: c, alpha: alpha)
-      fillBetweens.append(fb)
+      addArtist(fb)
     }
   }
 
@@ -137,7 +119,7 @@ extension Axes {
     label: String? = nil
   ) {
     guard !data.isEmpty else { return }
-    let c = color ?? colorCycle.next()
+    let c = color ?? nextColor()
     let sorted = data.sorted()
     let n = Double(sorted.count)
     var xs: [Double] = []
@@ -177,7 +159,7 @@ extension Axes {
       values: data, palette: palette,
       annotate: annotate, fmt: fmt,
       vmin: vmin, vmax: vmax)
-    heatmapData.append(entry)
+    addArtist(entry)
     // Set axis limits to the cell grid dimensions.
     let nRows = Double(data.count)
     let nCols = Double(data[0].count)
@@ -249,10 +231,12 @@ extension Axes {
     let polyX = rightXs + leftXs
     let polyY = evalYs + evalYs.reversed()
 
-    polygonSeries.append(PolygonSeries(
-      xs: polyX, ys: polyY,
-      fillColor: color, alpha: 0.6,
-      edgeColor: color, edgeWidth: 1.0))
+    // The fill is transparent, its edge is not.
+    addArtist(
+      PolygonSeries(
+        xs: polyX, ys: polyY,
+        fillColor: color.withAlpha(0.6), alpha: 1,
+        edgeColor: color, edgeWidth: 1.0))
 
     if showMedian {
       let sorted = group.sorted()

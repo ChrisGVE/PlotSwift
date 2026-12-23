@@ -24,45 +24,8 @@ public enum HistogramBins: Sendable {
   case width(Double)
 }
 
-// MARK: - BarSeries
-
-/// Stores the data and style for a single bar or horizontal-bar series.
-///
-/// Returned by ``Axes/bar(_:_:width:bottom:color:edgeColor:edgeWidth:label:)``
-/// and ``Axes/barh(_:_:height:left:color:edgeColor:edgeWidth:label:)``.
-public struct BarSeries: Sendable {
-  /// Centre x-positions (vertical bars) or y-positions (horizontal bars).
-  public let x: [Double]
-  /// Heights (vertical bars) or widths (horizontal bars).
-  public let heights: [Double]
-  /// Width of each bar (vertical) or height of each bar (horizontal).
-  public let width: Double
-  /// Baseline offset for each bar; enables stacking.
-  public let bottom: [Double]
-  /// Fill color of the bars.
-  public let color: Color
-  /// Edge stroke color.
-  public let edgeColor: Color
-  /// Edge stroke width in points.
-  public let edgeWidth: Double
-  /// Optional legend label.
-  public let label: String?
-  /// `.vertical` for ``Axes/bar(_:_:width:bottom:color:edgeColor:edgeWidth:label:)``,
-  /// `.horizontal` for ``Axes/barh(_:_:height:left:color:edgeColor:edgeWidth:label:)``.
-  public internal(set) var orientation: Orientation = .vertical
-  /// The width of each bar when they differ, as in a histogram with unequal bins;
-  /// `nil` when every bar is `width` wide.
-  internal var individualWidths: [Double]?
-
-  /// The width of the bar at `index`.
-  internal func width(at index: Int) -> Double { individualWidths?[index] ?? width }
-}
-
 // MARK: - Axes + Bar
 
-// NOTE: Axes.swift must declare:
-//   internal var barSeriesList: [BarSeries] = []
-//   internal var colorCycle: ColorCycle
 extension Axes {
 
   // MARK: Vertical bars
@@ -89,7 +52,7 @@ extension Axes {
     edgeWidth: Double = 0.5,
     label: String? = nil
   ) -> BarSeries {
-    let fill = color ?? colorCycle.next()
+    let fill = color ?? nextColor()
     let baseline = bottom ?? Array(repeating: 0, count: heights.count)
     let series = BarSeries(
       x: x, heights: heights, width: width,
@@ -97,7 +60,7 @@ extension Axes {
       edgeColor: edgeColor, edgeWidth: edgeWidth,
       label: label
     )
-    barSeriesList.append(series)
+    addArtist(series)
     return series
   }
 
@@ -129,7 +92,7 @@ extension Axes {
     edgeWidth: Double = 0.5,
     label: String? = nil
   ) -> BarSeries {
-    let fill = color ?? colorCycle.next()
+    let fill = color ?? nextColor()
     let baseline = left ?? Array(repeating: 0, count: widths.count)
     let series = BarSeries(
       x: y, heights: widths, width: height,
@@ -137,7 +100,7 @@ extension Axes {
       edgeColor: edgeColor, edgeWidth: edgeWidth,
       label: label, orientation: .horizontal
     )
-    barSeriesList.append(series)
+    addArtist(series)
     return series
   }
 }
@@ -186,7 +149,7 @@ extension Axes {
       counts = makeCumulative(counts)
     }
 
-    let fill = color ?? colorCycle.next()
+    let fill = color ?? nextColor()
     let heights: [Double]
     if density {
       heights = normalise(counts: counts, edges: edges)
@@ -196,14 +159,13 @@ extension Axes {
 
     let centers = zip(edges, edges.dropFirst()).map { ($0 + $1) / 2 }
     let binWidth = edges[1] - edges[0]
-    bar(
+    let bars = bar(
       centers, heights, width: binWidth,
       color: fill.withAlpha(alpha),
       edgeColor: edgeColor, edgeWidth: 0.5,
       label: label
     )
-    barSeriesList[barSeriesList.count - 1].individualWidths =
-      zip(edges, edges.dropFirst()).map { $1 - $0 }
+    bars.individualWidths = zip(edges, edges.dropFirst()).map { $1 - $0 }
     return (counts, edges)
   }
 }

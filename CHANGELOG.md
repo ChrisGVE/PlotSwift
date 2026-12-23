@@ -44,6 +44,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Legend and grid** — `Axes.legend(position:)` with four corner positions, listing
   lines, markers, bars and filled areas, and
   `Axes.grid(_:color:lineStyle:lineWidth:)`.
+- **Artists** — everything plotted is an `Artist` on one public list,
+  `Axes.artists`. The plot functions return the drawn object, whose data, colors,
+  `zorder`, `isVisible` and `alpha` can be changed afterwards. `addArtist`,
+  `removeArtist` and `findArtists(_:)` manage the list, and code outside PlotSwift can
+  add kinds of plot of its own.
+- **Limits in use** — `Axes.viewLimits` reads the limits, set or computed, and
+  `Axes.dataTransform` converts between data and figure points.
 - **Animation** — `AnimationScene` for frame sequences, with PNG frame export.
 - **Benchmarking** — `PlotBenchmark` measures render time and SVG size.
 - **Optional integrations** — plot methods for NumericSwift and ArraySwift types,
@@ -54,6 +61,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The license is now Apache 2.0 instead of MIT.
+- `DataSeries`, `BarSeries`, `FillBetween`, `PolygonSeries`, `HeatmapData`,
+  `ReferenceLine`, `ReferenceSpan` and `Annotation` are classes with properties that can
+  be set, no longer `Sendable` values.
 
 ### Fixed
 

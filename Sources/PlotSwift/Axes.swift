@@ -11,18 +11,6 @@
 import CoreGraphics
 import Foundation
 
-// MARK: - SeriesType
-
-/// The visual representation style for a data series.
-public enum SeriesType: Sendable {
-  /// A connected line plot.
-  case line
-  /// A scatter plot of individual markers.
-  case scatter
-  /// A bar chart.
-  case bar
-}
-
 // MARK: - LegendPosition
 
 /// The corner where the legend is anchored within the plot area.
@@ -37,56 +25,10 @@ public enum LegendPosition: Sendable {
   case bottomLeft
 }
 
-// MARK: - DataSeries
-
-/// A single dataset with associated visual styling.
-public struct DataSeries: Sendable {
-  /// X-coordinate values.
-  public let x: [Double]
-  /// Y-coordinate values.
-  public let y: [Double]
-  /// Optional label shown in the legend.
-  public let label: String?
-  /// Stroke and marker color.
-  public let color: Color
-  /// Line dash style.
-  public let lineStyle: LineStyle
-  /// Marker shape drawn at each point.
-  public let marker: MarkerStyle
-  /// Stroke width in points.
-  public let lineWidth: Double
-  /// Marker diameter in points.
-  public let markerSize: Double
-  /// How the series is rendered.
-  public let seriesType: SeriesType
-
-  /// Creates a DataSeries with all styling parameters.
-  public init(
-    x: [Double],
-    y: [Double],
-    label: String? = nil,
-    color: Color,
-    lineStyle: LineStyle = .solid,
-    marker: MarkerStyle = .none,
-    lineWidth: Double = 1.5,
-    markerSize: Double = 6.0,
-    seriesType: SeriesType = .line
-  ) {
-    self.x = x
-    self.y = y
-    self.label = label
-    self.color = color
-    self.lineStyle = lineStyle
-    self.marker = marker
-    self.lineWidth = lineWidth
-    self.markerSize = markerSize
-    self.seriesType = seriesType
-  }
-}
-
 // MARK: - Axes
 
-/// A rectangular coordinate system that owns data series, axis decoration, and rendering.
+/// A rectangular coordinate system that owns what is plotted on it, axis decoration, and
+/// rendering.
 ///
 /// ```swift
 /// let ax = Axes(plotArea: PlotArea(bounds: CGRect(x: 0, y: 0, width: 800, height: 600)))
@@ -152,18 +94,12 @@ public final class Axes {
   /// Grid line stroke width.
   public var gridLineWidth: Double
 
+  /// Everything plotted on this axes, in the order it was added.
+  public private(set) var artists: [any Artist] = []
+
   // MARK: Internal state
 
-  internal var dataSeries: [DataSeries] = []
   internal var colorCycle: ColorCycle
-  internal var annotations: [Annotation] = []
-  internal var referenceLines: [ReferenceLine] = []
-  internal var referenceSpans: [ReferenceSpan] = []
-  internal var fillBetweens: [FillBetween] = []
-  internal var barSeriesList: [BarSeries] = []
-  internal var errorBarData: [ErrorBarData] = []
-  internal var heatmapData: [HeatmapData] = []
-  internal var polygonSeries: [PolygonSeries] = []
   internal var showLegend: Bool = false
   internal var legendPosition: LegendPosition = .topRight
   internal var titleStyle: TextStyle?
@@ -258,6 +194,27 @@ public final class Axes {
     if let w = lineWidth { gridLineWidth = w }
   }
 
+  // MARK: Artists
+
+  /// Adds an artist, which can be of a kind defined outside PlotSwift.
+  public func addArtist(_ artist: any Artist) {
+    artists.append(artist)
+  }
+
+  /// Removes an artist.
+  /// - Returns: Whether the artist was on this axes.
+  @discardableResult
+  public func removeArtist(_ artist: any Artist) -> Bool {
+    guard let index = artists.firstIndex(where: { $0 === artist }) else { return false }
+    artists.remove(at: index)
+    return true
+  }
+
+  /// The next color of the cycle that gives each new plot its own color.
+  public func nextColor() -> Color {
+    colorCycle.next()
+  }
+
   // MARK: Plot methods
 
   /// Adds a line series to the axes.
@@ -283,13 +240,13 @@ public final class Axes {
     markerSize: Double = PlotStyle.current.markerSize,
     label: String? = nil
   ) -> DataSeries {
-    let c = color ?? colorCycle.next()
+    let c = color ?? nextColor()
     let series = DataSeries(
       x: x, y: y, label: label, color: c,
       lineStyle: lineStyle, marker: marker,
       lineWidth: lineWidth, markerSize: markerSize,
       seriesType: .line)
-    dataSeries.append(series)
+    addArtist(series)
     return series
   }
 
@@ -332,14 +289,14 @@ public final class Axes {
     alpha: Double = 1.0,
     label: String? = nil
   ) -> DataSeries {
-    let base = color ?? colorCycle.next()
+    let base = color ?? nextColor()
     let c = Color(red: base.red, green: base.green, blue: base.blue, alpha: alpha)
     let series = DataSeries(
       x: x, y: y, label: label, color: c,
       lineStyle: .none, marker: marker,
       lineWidth: 0, markerSize: markerSize,
       seriesType: .scatter)
-    dataSeries.append(series)
+    addArtist(series)
     return series
   }
 

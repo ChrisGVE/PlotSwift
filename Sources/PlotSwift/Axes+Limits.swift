@@ -15,54 +15,32 @@ import Foundation
 
 extension Axes {
 
+  /// The limits in use, whether they were set or computed from the data, as
+  /// matplotlib's `get_xlim` and `get_ylim` return them.
+  public var viewLimits: AxisLimits { effectiveLimits() }
+
+  /// Converts between data values and figure points, as matplotlib's `transData`.
+  ///
+  /// The conversion is that of the plot as it is now: ask for it again after a change
+  /// of the data, the limits, the scales or the layout.
+  public var dataTransform: any CoordinateTransform {
+    AxesTransform(
+      limits: effectiveLimits(), xScale: xScale, yScale: yScale,
+      pixelBounds: layout.area.plotRect)
+  }
+
   /// Computes the effective x/y axis limits from explicit settings or data ranges.
   ///
   /// The x range covers the data of every axes sharing this x-axis.
   internal func effectiveLimits() -> AxisLimits {
+    // Error bars, violins, reference lines and spans, heatmaps and annotations name no
+    // limit values yet (PLOT-9), so the automatic limits do not cover them.
     let owner = twinParent ?? self
-    let sharedX = ([owner] + owner.twins).flatMap { $0.xValues }
+    let sharedX = ([owner] + owner.twins).flatMap { $0.artists.flatMap { $0.limitValues.x } }
     return AxisLimits(
       xRange: xScale.displayRange(explicit: xLimits, values: sharedX),
-      yRange: yScale.displayRange(explicit: yLimits, values: yValues))
-  }
-
-  /// Every x value the automatic limits must cover.
-  private var xValues: [Double] {
-    var values = dataSeries.flatMap { $0.x }
-    for b in barSeriesList {
-      values += b.orientation == .vertical ? b.positionValues : b.lengthValues
-    }
-    for f in fillBetweens { values.append(contentsOf: f.x) }
-    return values
-  }
-
-  /// Every y value the automatic limits must cover.
-  private var yValues: [Double] {
-    var values = dataSeries.flatMap { $0.y }
-    for b in barSeriesList {
-      values += b.orientation == .vertical ? b.lengthValues : b.positionValues
-    }
-    for f in fillBetweens {
-      values.append(contentsOf: f.y1)
-      if let y2 = f.y2 { values.append(contentsOf: y2) } else { values.append(0) }
-    }
-    return values
-  }
-}
-
-extension BarSeries {
-
-  /// Both edges of every bar on the axis along which the bars are placed.
-  fileprivate var positionValues: [Double] {
-    x.enumerated().flatMap { [$1 - width(at: $0) / 2, $1 + width(at: $0) / 2] }
-  }
-
-  /// Both ends of every bar on the axis along which its length is measured.
-  fileprivate var lengthValues: [Double] {
-    heights.enumerated().flatMap { i, height -> [Double] in
-      let base = i < bottom.count ? bottom[i] : 0
-      return [base, base + height]
-    }
+      yRange: yScale.displayRange(
+        explicit: yLimits, values: artists.flatMap { $0.limitValues.y }))
   }
 }
 

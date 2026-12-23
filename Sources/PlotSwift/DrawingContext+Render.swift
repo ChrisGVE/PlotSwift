@@ -153,10 +153,26 @@ extension DrawingContext {
     context.translateBy(x: point.x, y: point.y)
     context.scaleBy(x: 1, y: -1)
 
-    let font = makeCTFont(style: style)
+    let text = Self.layOut(string, style: style)
+    context.textPosition = text.origin
+    CTLineDraw(text.line, context)
 
+    context.restoreGState()
+  }
+
+  /// A line of text with its place relative to the position it is drawn at, with y
+  /// growing upwards.
+  struct TextLayout {
+    let line: CTLine
+    /// Where the baseline starts.
+    let origin: CGPoint
+    let bounds: CGRect
+  }
+
+  /// Lays out a text as the PNG and PDF exports draw it.
+  static func layOut(_ string: String, style: TextStyle) -> TextLayout {
     let attributes: [CFString: Any] = [
-      kCTFontAttributeName: font,
+      kCTFontAttributeName: makeCTFont(style: style),
       kCTForegroundColorAttributeName: style.color.cgColor,
     ]
 
@@ -179,13 +195,12 @@ extension DrawingContext {
       xOffset = 0
     }
 
-    context.textPosition = CGPoint(x: xOffset, y: -bounds.height / 4)
-    CTLineDraw(line, context)
-
-    context.restoreGState()
+    let origin = CGPoint(x: xOffset, y: -bounds.height / 4)
+    return TextLayout(
+      line: line, origin: origin, bounds: bounds.offsetBy(dx: origin.x, dy: origin.y))
   }
 
-  private func makeCTFont(style: TextStyle) -> CTFont {
+  private static func makeCTFont(style: TextStyle) -> CTFont {
     let baseFont: CTFont
     // No font is called "sans-serif". Looking one up asks the font server each time,
     // and many exports at once then block each other.

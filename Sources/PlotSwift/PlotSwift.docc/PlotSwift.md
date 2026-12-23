@@ -69,6 +69,16 @@ required at runtime.
 - ``HistogramBins``
 - ``SeriesType``
 
+### Artists
+
+- ``Artist``
+- ``ArtistGroup``
+- ``DrawingArea``
+- ``PickResult``
+- ``PolygonSeries``
+- ``HeatmapData``
+- ``ErrorBarData``
+
 ### Styling
 
 - ``TextStyle``

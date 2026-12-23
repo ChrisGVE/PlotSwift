@@ -56,15 +56,17 @@ public final class ErrorBarData: Artist {
     area.context.setStrokeColor(color)
     area.context.setStrokeWidth(lineWidth)
     for i in x.indices {
-      if let (lower, upper) = yerr?.resolve(at: i) {
-        drawBar(
-          on: area.context, from: area.point(x[i], y[i] - lower),
-          to: area.point(x[i], y[i] + upper), cap: CGVector(dx: capsize, dy: 0))
-      }
-      if let (lower, upper) = xerr?.resolve(at: i) {
-        drawBar(
-          on: area.context, from: area.point(x[i] - lower, y[i]),
-          to: area.point(x[i] + upper, y[i]), cap: CGVector(dx: 0, dy: capsize))
+      area.item(i) {
+        if let (lower, upper) = yerr?.resolve(at: i) {
+          drawBar(
+            on: area.context, from: area.point(x[i], y[i] - lower),
+            to: area.point(x[i], y[i] + upper), cap: CGVector(dx: capsize, dy: 0))
+        }
+        if let (lower, upper) = xerr?.resolve(at: i) {
+          drawBar(
+            on: area.context, from: area.point(x[i] - lower, y[i]),
+            to: area.point(x[i] + upper, y[i]), cap: CGVector(dx: 0, dy: capsize))
+        }
       }
     }
   }

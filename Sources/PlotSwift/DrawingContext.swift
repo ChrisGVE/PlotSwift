@@ -55,6 +55,11 @@ public final class DrawingContext {
   /// All drawing commands stored in execution order.
   public private(set) var commands: [DrawingCommand] = []
 
+  /// What the artists drew, in the order of the commands; see ``pick(at:radius:)``.
+  var drawnParts: [DrawnPart] = []
+  /// The artist that is drawing now, if any.
+  var openPart: DrawnPart?
+
   /// Transform stack for nested coordinate systems.
   private var transformStack: [CGAffineTransform] = [.identity]
 
@@ -167,6 +172,7 @@ public final class DrawingContext {
   /// Clear all commands
   public func clear() {
     commands.removeAll()
+    drawnParts.removeAll()
     transformStack = [.identity]
   }
 

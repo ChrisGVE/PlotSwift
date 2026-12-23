@@ -57,6 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Limits in use** — `Axes.viewLimits` reads the limits, set or computed, and
   `Axes.dataTransform` converts between data and figure points. An artist can name
   values beyond which the automatic limits add no margin (`stickyValues`).
+- **Finding what was drawn** — `Figure.makeDrawingContext()` returns the drawing, and
+  `DrawingContext.pick(at:radius:)` the artist and the data item at a point of it.
 - **Animation** — `AnimationScene` for frame sequences, with PNG frame export.
 - **Benchmarking** — `PlotBenchmark` measures render time and SVG size.
 - **Optional integrations** — plot methods for NumericSwift and ArraySwift types,

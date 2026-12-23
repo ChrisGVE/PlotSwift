@@ -14,7 +14,8 @@ import Foundation
 // MARK: - HeatmapData
 
 /// A grid of cells colored by their values, returned by
-/// ``Axes/heatmap(_:palette:annotate:fmt:)``.
+/// ``Axes/heatmap(_:palette:annotate:fmt:)``. The data item of a cell is
+/// row × columns + column.
 public final class HeatmapData: Artist {
   /// Row-major 2D array; rows are y-axis, columns are x-axis.
   public var values: [[Double]]
@@ -48,21 +49,27 @@ public final class HeatmapData: Artist {
   }
 
   public func draw(in area: DrawingArea) {
-    let rows = values.count
     for (row, line) in values.enumerated() {
       for (column, value) in line.prefix(values[0].count).enumerated() {
-        let bottomLeft = area.point(Double(column), Double(rows - row - 1))
-        let topRight = area.point(Double(column + 1), Double(rows - row))
-        area.context.setFillColor(palette.color(for: value, from: vmin, to: vmax))
-        area.context.rect(from: bottomLeft, to: topRight)
-        area.context.fillPath()
-        if annotate, value.isFinite {
-          area.context.text(
-            String(format: fmt, value),
-            x: (bottomLeft.x + topRight.x) / 2, y: (bottomLeft.y + topRight.y) / 2,
-            style: TextStyle(fontFamily: area.style.fontFamily, fontSize: 8, anchor: .middle))
+        area.item(row * values[0].count + column) {
+          drawCell(value, row: row, column: column, in: area)
         }
       }
+    }
+  }
+
+  private func drawCell(_ value: Double, row: Int, column: Int, in area: DrawingArea) {
+    let fromBottom = values.count - row - 1
+    let bottomLeft = area.point(Double(column), Double(fromBottom))
+    let topRight = area.point(Double(column + 1), Double(fromBottom + 1))
+    area.context.setFillColor(palette.color(for: value, from: vmin, to: vmax))
+    area.context.rect(from: bottomLeft, to: topRight)
+    area.context.fillPath()
+    if annotate, value.isFinite {
+      area.context.text(
+        String(format: fmt, value),
+        x: (bottomLeft.x + topRight.x) / 2, y: (bottomLeft.y + topRight.y) / 2,
+        style: TextStyle(fontFamily: area.style.fontFamily, fontSize: 8, anchor: .middle))
     }
   }
 }

@@ -68,6 +68,10 @@ public final class FillBetween: Artist {
     area.context.addLines(there + back.reversed())
     area.context.closePath()
     area.context.fillPath()
+    for index in x.indices {
+      area.item(index, at: there[index])
+      area.item(index, at: back[index])
+    }
   }
 
   /// Draws a box in the color of the area.
@@ -124,6 +128,7 @@ public final class PolygonSeries: Artist {
     area.context.addLines(corners)
     area.context.closePath()
     area.context.fillPath()
+    for (index, corner) in corners.enumerated() { area.item(index, at: corner) }
     if let edgeColor, edgeWidth > 0 {
       area.context.setStrokeColor(edgeColor)
       area.context.setStrokeWidth(edgeWidth)

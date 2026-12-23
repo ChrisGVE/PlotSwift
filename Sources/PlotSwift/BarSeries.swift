@@ -94,12 +94,14 @@ public final class BarSeries: Artist {
     for i in x.indices {
       let (near, far) = edges(at: i)
       let (base, top) = ends(at: i)
-      if orientation == .vertical {
-        area.context.rect(from: area.point(near, base), to: area.point(far, top))
-      } else {
-        area.context.rect(from: area.point(base, near), to: area.point(top, far))
+      area.item(i) {
+        if orientation == .vertical {
+          area.context.rect(from: area.point(near, base), to: area.point(far, top))
+        } else {
+          area.context.rect(from: area.point(base, near), to: area.point(top, far))
+        }
+        area.context.fillAndStrokePath()
       }
-      area.context.fillAndStrokePath()
     }
   }
 

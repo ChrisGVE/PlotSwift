@@ -29,7 +29,8 @@ public enum SeriesType: Sendable {
 /// both.
 ///
 /// Returned by ``Axes/plot(_:_:color:lineStyle:lineWidth:marker:markerSize:label:)``
-/// and ``Axes/scatter(_:_:color:marker:markerSize:alpha:label:)``.
+/// and ``Axes/scatter(_:_:color:marker:markerSize:alpha:label:)``. Its data items, as
+/// ``DrawingContext/pick(at:radius:)`` returns them, are the indices into ``x``.
 public final class DataSeries: Artist {
   /// X-coordinate values.
   public var x: [Double]
@@ -98,8 +99,10 @@ public final class DataSeries: Artist {
     area.context.setStrokeColor(color)
     area.context.setStrokeWidth(lineWidth)
     area.context.setStrokeStyle(lineStyle)
-    area.context.addLines(zip(x, y).map { area.point($0, $1) })
+    let points = zip(x, y).map { area.point($0, $1) }
+    area.context.addLines(points)
     area.context.strokePath()
+    for (index, point) in points.enumerated() { area.item(index, at: point) }
   }
 
   /// Draws the markers filled with ``color``, with a solid edge of the same color.
@@ -111,7 +114,9 @@ public final class DataSeries: Artist {
     area.context.setStrokeStyle(.solid)
     for i in x.indices where area.hasPosition(x[i], y[i]) {
       let point = area.point(x[i], y[i])
-      area.context.drawMarker(style: marker, x: point.x, y: point.y, size: markerSize)
+      area.item(i) {
+        area.context.drawMarker(style: marker, x: point.x, y: point.y, size: markerSize)
+      }
     }
   }
 
@@ -122,8 +127,10 @@ public final class DataSeries: Artist {
     let base = min(max(area.point(0, 0).y, area.rect.minY), area.rect.maxY)
     for i in x.indices {
       let top = area.point(x[i], y[i])
-      area.context.rect(top.x - barWidth / 2, top.y, barWidth, base - top.y)
-      area.context.fillPath()
+      area.item(i) {
+        area.context.rect(top.x - barWidth / 2, top.y, barWidth, base - top.y)
+        area.context.fillPath()
+      }
     }
   }
 

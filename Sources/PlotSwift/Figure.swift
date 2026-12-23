@@ -145,11 +145,12 @@ public final class Figure {
     return ctx.renderToSVG(size: size)
   }
 
-  // MARK: - Private helpers
-
-  /// Builds and populates a fresh DrawingContext with background, all axes and the
-  /// artists of the figure.
-  private func makeDrawingContext() -> DrawingContext {
+  /// Draws the figure as it is now into a new ``DrawingContext``: the background, all
+  /// axes and the artists of the figure.
+  ///
+  /// The exports use it. Keep the context to find what is drawn at a point with
+  /// ``DrawingContext/pick(at:radius:)``, and ask for a new one after a change.
+  public func makeDrawingContext() -> DrawingContext {
     let ctx = DrawingContext()
     renderBackground(to: ctx)
     let whole = DataRange(min: 0, max: 1)
@@ -160,6 +161,8 @@ public final class Figure {
       artists, around: [(Zorder.axes, { self.axesList.forEach { $0.render(to: ctx) } })])
     return ctx
   }
+
+  // MARK: - Private helpers
 
   /// Emits a filled background rectangle.
   private func renderBackground(to ctx: DrawingContext) {

@@ -66,6 +66,27 @@ public struct DrawingArea {
   public func hasPosition(_ x: Double, _ y: Double) -> Bool {
     transform.canPlace(x: x, y: y)
   }
+
+  // MARK: Naming data items
+
+  /// Names the data item that the commands inside `draw` show, so that
+  /// ``DrawingContext/pick(at:radius:)`` returns it.
+  ///
+  /// ```swift
+  /// for i in heights.indices {
+  ///   area.item(i) { drawBar(i) }
+  /// }
+  /// ```
+  public func item(_ index: Int, _ draw: () -> Void) {
+    context.noteItem(index, draw)
+  }
+
+  /// Names a data item and its place on a mark that joins many, such as a line or a
+  /// filled area. A point on the mark belongs to the item with the nearest place.
+  /// - Parameter point: The place in figure points, as ``point(_:_:)`` returns it.
+  public func item(_ index: Int, at point: CGPoint) {
+    context.notePlace(of: index, at: point)
+  }
 }
 
 // MARK: - Drawing in order
@@ -90,7 +111,9 @@ extension DrawingArea {
         next.draw()
         waiting.removeFirst()
       }
-      isolated(alpha: leaf.alpha) { leaf.artist.draw(in: $0) }
+      context.note(leaf.outermost, item: leaf.item) {
+        isolated(alpha: leaf.alpha) { leaf.artist.draw(in: $0) }
+      }
     }
     waiting.forEach { $0.draw() }
   }

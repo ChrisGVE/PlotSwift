@@ -243,6 +243,43 @@ ax.errorbar(x, y,
             color: .blue, capsize: 4, marker: .circle)
 ```
 
+## Changing a Plot Afterwards
+
+Every plot function returns what it adds, an ``Artist``. Change its data or its look,
+and the next export shows it:
+
+```swift
+let line = ax.plot(x, y, label: "measured")
+line.color = .red
+line.alpha = 0.5        // multiplies the opacity of its colors
+line.zorder = 5         // drawn over artists with a lower number
+line.isVisible = false  // the automatic limits still cover it
+ax.removeArtist(line)
+```
+
+A plot made of several parts, such as a box plot, is one ``ArtistGroup``. All artists of
+an axes are in ``Axes/artists``; ``Axes/findArtists(_:)`` returns those of one type.
+``Axes/viewLimits`` reads the limits in use, and ``Axes/dataTransform`` converts between
+data and figure points.
+
+A class of your own that conforms to ``Artist`` is a new kind of plot:
+``Axes/addArtist(_:)`` adds it, and it takes part in limits, legend and drawing order.
+``Figure/addArtist(_:)`` puts an artist on the figure, outside any axes.
+
+## Finding What Is Drawn at a Point
+
+``Figure/makeDrawingContext()`` returns the drawing that the exports use.
+``DrawingContext/pick(at:radius:)`` finds the artist and its data item at a point of it:
+
+```swift
+let drawing = fig.makeDrawingContext()
+if let found = drawing.pick(at: CGPoint(x: 320, y: 180)) {
+    print(found.artist.label ?? "no label", found.item ?? 0)
+}
+```
+
+The point is in figure points, with y growing downwards.
+
 ## Working Directly with DrawingContext
 
 For full control, create a ``DrawingContext`` and render an axes into it before

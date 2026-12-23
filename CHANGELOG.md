@@ -54,7 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `scatterplot` with sizes add one `ArtistGroup`, which is hidden, removed and made
   transparent as one. Plot functions that returned nothing return what they add.
 - **Limits in use** — `Axes.viewLimits` reads the limits, set or computed, and
-  `Axes.dataTransform` converts between data and figure points.
+  `Axes.dataTransform` converts between data and figure points. An artist can name
+  values beyond which the automatic limits add no margin (`stickyValues`).
 - **Animation** — `AnimationScene` for frame sequences, with PNG frame export.
 - **Benchmarking** — `PlotBenchmark` measures render time and SVG size.
 - **Optional integrations** — plot methods for NumericSwift and ArraySwift types,

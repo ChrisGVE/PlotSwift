@@ -84,6 +84,12 @@ public final class ArtistGroup: Artist {
     return (values.flatMap(\.x), values.flatMap(\.y))
   }
 
+  /// The sticky values of all parts.
+  public var stickyValues: (x: [Double], y: [Double]) {
+    let values = parts.map(\.stickyValues)
+    return (values.flatMap(\.x), values.flatMap(\.y))
+  }
+
   /// Draws the parts in their order. On an axes each part is drawn at its own place
   /// between the other artists instead.
   public func draw(in area: DrawingArea) {

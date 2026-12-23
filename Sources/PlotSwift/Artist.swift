@@ -74,6 +74,13 @@ public protocol Artist: AnyObject {
   /// The values that the automatic axis limits must cover (default: none).
   var limitValues: (x: [Double], y: [Double]) { get }
 
+  /// Values beyond which the automatic limits add no margin, such as the foot of a
+  /// bar, as matplotlib's `sticky_edges` (default: none).
+  ///
+  /// An automatic limit goes no further than such a value that lies at the end of the
+  /// data or beyond it. Limits that were set ignore them.
+  var stickyValues: (x: [Double], y: [Double]) { get }
+
   /// Draws the artist.
   ///
   /// Colors, line settings, transforms and clips set here end with the call.
@@ -88,6 +95,7 @@ public protocol Artist: AnyObject {
 
 extension Artist {
   public var limitValues: (x: [Double], y: [Double]) { ([], []) }
+  public var stickyValues: (x: [Double], y: [Double]) { ([], []) }
   public func drawLegendKey(in rect: CGRect, of area: DrawingArea) {}
 }
 

@@ -38,6 +38,13 @@ public final class Figure {
   /// All axes that have been added to this figure, in insertion order.
   public private(set) var axesList: [Axes] = []
 
+  /// Everything drawn on the figure itself, outside any axes, in the order it was
+  /// added.
+  public private(set) var artists: [any Artist] = []
+
+  /// The style that was active when the figure was created.
+  private let style: PlotStyle
+
   // MARK: Geometry constants
 
   private enum Layout {
@@ -56,7 +63,30 @@ public final class Figure {
     height: Double = PlotStyle.current.figureSize.1
   ) {
     size = CGSize(width: width, height: height)
-    backgroundColor = PlotStyle.current.backgroundColor
+    style = PlotStyle.current
+    backgroundColor = style.backgroundColor
+  }
+
+  // MARK: - Adding Artists
+
+  /// Adds an artist to the figure itself, outside any axes.
+  ///
+  /// Its values are fractions of the figure, from (0, 0) at the bottom left to (1, 1)
+  /// at the top right, as matplotlib's `transFigure`. With a `zorder` below 0 it is
+  /// drawn under the axes, otherwise over them.
+  ///
+  /// ```swift
+  /// figure.addArtist(Annotation(text: "draft", point: (0.02, 0.02)))
+  /// ```
+  public func addArtist(_ artist: any Artist) {
+    artists.append(artist)
+  }
+
+  /// Removes an artist of the figure itself, which can be a part of a group.
+  /// - Returns: Whether the artist was on the figure.
+  @discardableResult
+  public func removeArtist(_ artist: any Artist) -> Bool {
+    artists.removeArtist(artist)
   }
 
   // MARK: - Adding Axes
@@ -117,13 +147,17 @@ public final class Figure {
 
   // MARK: - Private helpers
 
-  /// Builds and populates a fresh DrawingContext with background + all axes.
+  /// Builds and populates a fresh DrawingContext with background, all axes and the
+  /// artists of the figure.
   private func makeDrawingContext() -> DrawingContext {
     let ctx = DrawingContext()
     renderBackground(to: ctx)
-    for axes in axesList {
-      axes.render(to: ctx)
-    }
+    let whole = DataRange(min: 0, max: 1)
+    let area = DrawingArea(
+      context: ctx, limits: AxisLimits(xRange: whole, yRange: whole),
+      rect: CGRect(origin: .zero, size: size), style: style)
+    area.draw(
+      artists, around: [(Zorder.axes, { self.axesList.forEach { $0.render(to: ctx) } })])
     return ctx
   }
 

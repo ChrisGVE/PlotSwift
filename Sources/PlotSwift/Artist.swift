@@ -13,7 +13,7 @@ import Foundation
 
 // MARK: - Artist
 
-/// Something that is drawn on an ``Axes``, as matplotlib's `Artist`.
+/// Something that is drawn on an ``Axes`` or a ``Figure``, as matplotlib's `Artist`.
 ///
 /// Every plot function adds artists and returns them, so that a plot can be changed
 /// after it was made: the next export shows the change.
@@ -104,6 +104,10 @@ extension Artist {
 /// The place of every built-in kind of artist, and of the parts that belong to the
 /// axes, in the drawing order.
 enum Zorder {
+  /// The axes of a figure, among the artists of the figure itself: these are drawn
+  /// under the axes below 0, and over them from 0 on.
+  static let axes = 0.0.nextDown
+
   static let span = 0.0
   static let grid = 0.5
   static let heatmap = 1.0

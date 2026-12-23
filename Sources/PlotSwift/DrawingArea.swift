@@ -2,8 +2,8 @@
 //  DrawingArea.swift
 //  PlotSwift
 //
-//  What an artist needs to know about its axes while it draws, and the loop
-//  that draws the artists of an axes in order.
+//  What an artist needs to know about its surroundings while it draws, and the loop
+//  that draws the artists of an axes or a figure in order.
 //
 //  Copyright (c) 2026 Christian C. Berclaz. All rights reserved.
 //  Licensed under the Apache License 2.0.
@@ -14,7 +14,10 @@ import Foundation
 
 // MARK: - DrawingArea
 
-/// The axes an ``Artist`` draws on: where to draw, and how values become positions.
+/// What an ``Artist`` draws on: where to draw, and how values become positions.
+///
+/// It is the plot rectangle of an ``Axes``. For an artist of a ``Figure`` it is the
+/// whole figure, with limits from 0 to 1 on both axes.
 public struct DrawingArea {
   /// Receives the drawing commands. Positions are in figure points, with y growing
   /// downwards.
@@ -69,7 +72,7 @@ public struct DrawingArea {
 
 extension DrawingArea {
 
-  /// Something the axes itself draws, with its place in the order.
+  /// Something the axes or the figure itself draws, with its place in the order.
   typealias FixedPart = (zorder: Double, draw: () -> Void)
 
   /// Draws the visible ones of `artists` from the lowest `zorder` to the highest, and

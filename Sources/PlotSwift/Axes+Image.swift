@@ -40,15 +40,13 @@ extension Axes {
     let allValues = data.flatMap { $0 }.filter { $0.isFinite }
     let lo = vmin ?? (allValues.min() ?? 0)
     let hi = vmax ?? (allValues.max() ?? 1)
-    let span = hi == lo ? 1.0 : hi - lo
 
     setXLim(0, Double(cols))
     setYLim(0, Double(rows))
 
     for r in 0..<rows {
       for c in 0..<min(cols, data[r].count) {
-        let t = (data[r][c] - lo) / span
-        let color = palette.color(at: min(max(t, 0), 1))
+        let color = palette.color(for: data[r][c], from: lo, to: hi)
         let yFlipped = Double(rows - 1 - r)
         addImageCell(
           x: Double(c), y: yFlipped, width: 1, height: 1, color: color)
@@ -78,12 +76,10 @@ extension Axes {
     let allValues = data.flatMap { $0 }.filter { $0.isFinite }
     let lo = vmin ?? (allValues.min() ?? 0)
     let hi = vmax ?? (allValues.max() ?? 1)
-    let span = hi == lo ? 1.0 : hi - lo
 
     for r in 0..<rows {
       for c in 0..<min(cols, data[r].count) {
-        let t = (data[r][c] - lo) / span
-        let color = palette.color(at: min(max(t, 0), 1))
+        let color = palette.color(for: data[r][c], from: lo, to: hi)
         let cellX = x[c]
         let cellY = y[r]
         let cellW = x[c + 1] - x[c]
@@ -97,14 +93,22 @@ extension Axes {
   internal func addImageCell(
     x: Double, y: Double, width: Double, height: Double, color: Color
   ) {
-    let series = DataSeries(
-      x: [x, x + width], y: [y, y + height],
-      color: color, lineStyle: .none, marker: .none,
-      lineWidth: 0, markerSize: 0, seriesType: .bar)
-    dataSeries.append(series)
-
     barSeriesList.append(BarSeries(
       x: [x + width / 2], heights: [height], width: width,
       bottom: [y], color: color, edgeColor: color, edgeWidth: 0, label: nil))
+  }
+}
+
+// MARK: - Color of a cell
+
+extension ColorPalette {
+
+  /// The color of `value` on a scale from `low` to `high`.
+  ///
+  /// As in matplotlib, a value that is not finite has no color, and a scale of no
+  /// length gives the first color.
+  func color(for value: Double, from low: Double, to high: Double) -> Color {
+    guard value.isFinite else { return .clear }
+    return color(at: high > low ? (value - low) / (high - low) : 0)
   }
 }

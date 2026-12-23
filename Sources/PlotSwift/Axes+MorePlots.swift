@@ -208,7 +208,7 @@ extension Axes {
     case .pre:
       sx.append(x[0]); sy.append(y[0])
       for i in 1..<x.count {
-        sx.append(x[i]); sy.append(y[i - 1])
+        sx.append(x[i - 1]); sy.append(y[i])
         sx.append(x[i]); sy.append(y[i])
       }
     case .post:

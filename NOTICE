@@ -2,3 +2,17 @@ PlotSwift
 Copyright 2026 Christian C. Berclaz
 
 Licensed under the Apache License, Version 2.0
+
+This product includes data from the following sources:
+
+- The color maps viridis, plasma, magma and inferno, by Nathaniel J. Smith,
+  Stefan van der Walt and (viridis) Eric Firing, released under CC0.
+  https://github.com/BIDS/colormap
+- The color map coolwarm, by Kenneth Moreland, "Diverging Color Maps for
+  Scientific Visualization". https://www.kennethmoreland.com/color-maps/
+- Color specifications and designs developed by Cynthia Brewer
+  (http://colorbrewer.org/), in the palettes set1, set2 and set3, under the
+  Apache License, Version 2.0.
+
+The tables of the color maps were read from matplotlib
+(https://matplotlib.org).

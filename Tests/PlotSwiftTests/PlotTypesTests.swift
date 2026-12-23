@@ -62,12 +62,12 @@ final class PlotTypesTests: XCTestCase {
 
     func testColorToHex() {
         let color = Color(red: 1.0, green: 0.5, blue: 0.0)
-        XCTAssertEqual(color.toHex(), "#FF7F00")
+        XCTAssertEqual(color.toHex(), "#FF8000")
     }
 
     func testColorToHexWithAlpha() {
         let color = Color(red: 1.0, green: 0.0, blue: 0.0, alpha: 0.5)
-        XCTAssertEqual(color.toHex(includeAlpha: true), "#FF00007F")
+        XCTAssertEqual(color.toHex(includeAlpha: true), "#FF000080")
     }
 
     func testPredefinedColors() {

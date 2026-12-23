@@ -244,7 +244,7 @@ extension DrawingContext {
       let width = Int(size.width * scale)
       let height = Int(size.height * scale)
 
-      let colorSpace = CGColorSpaceCreateDeviceRGB()
+      guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
       let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue
 
       guard
@@ -259,7 +259,7 @@ extension DrawingContext {
         )
       else { return nil }
 
-      context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+      context.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
       context.fill(CGRect(x: 0, y: 0, width: width, height: height))
 
       context.scaleBy(x: scale, y: scale)

@@ -60,6 +60,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bounds account for stroke width and translation.
 - The light font weight is applied when rendering text.
 - Histogram bins of unequal width are drawn from edge to edge.
+- PNG and PDF show the colors that were asked for. They were drawn too light,
+  because they were read as Generic RGB and not as sRGB.
+- `step` with `.pre` draws the line of matplotlib's `pre`, no longer that of `post`.
+- `imshow` and `pcolormesh` draw one rectangle per value, without extra bars over
+  them. There and in `heatmap`, a value that is not finite leaves its cell empty,
+  where `.nan` stopped the program.
+- `boxplot` shows its whiskers and caps, and a whisker never ends inside the box.
+- `scatter` applies an opacity once, not twice, and markers have an edge in their
+  own color.
+- `viridis`, `plasma`, `magma`, `inferno` and `coolwarm` give the 256 colors of the
+  original maps, and the named colors those of CSS. The default grid, drawn in `lightGray`, is
+  therefore lighter.
+- `toHex` rounds to the nearest value instead of rounding down.
+- The y label is turned to read upwards.
 - SVG output shows the same picture as PNG and PDF: it is no longer mirrored
   vertically, strokes and fills are separate, `saveState` / `restoreState` and
   nested transforms work, and nested clips intersect.

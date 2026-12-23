@@ -31,11 +31,15 @@ public struct ColorPalette: Sendable {
 
   // MARK: Public properties
 
-  /// The ordered list of key colors that define this palette.
+  /// The colors of a categorical palette, or 16 evenly spaced colors of a
+  /// continuous map.
   public let colors: [Color]
 
   /// A human-readable identifier for this palette.
   public let name: String
+
+  /// The complete table of a predefined continuous map; `nil` for other palettes.
+  private let table: [Color]?
 
   // MARK: Initialiser
 
@@ -47,16 +51,35 @@ public struct ColorPalette: Sendable {
     precondition(!colors.isEmpty, "A ColorPalette must contain at least one color.")
     self.name = name
     self.colors = colors
+    self.table = nil
+  }
+
+  /// Creates a continuous map from a table of ``ColorMapTables``.
+  fileprivate init(name: String, table: String) {
+    let digits = Array(table.filter { !$0.isNewline })
+    let entries = stride(from: 0, to: digits.count, by: 6).map {
+      Color(hex: String(digits[$0..<$0 + 6]))!
+    }
+    precondition(entries.count == 256, "A color map table has 256 colors.")
+    self.name = name
+    self.colors = stride(from: 0, to: 256, by: 17).map { entries[$0] }
+    self.table = entries
   }
 
   // MARK: Continuous interpolation
 
-  /// Returns a color interpolated between the palette's key stops.
+  /// Returns the color at a position along the palette.
+  ///
+  /// The predefined continuous maps give one of their 256 original colors, as
+  /// matplotlib does. Other palettes interpolate linearly between their colors.
   ///
   /// - Parameter t: Position in `[0, 1]`; clamped automatically.
-  /// - Returns: The linearly-interpolated color at position `t`.
+  /// - Returns: The color at position `t`, or ``Color/clear`` when `t` is not a
+  ///   number.
   public func color(at t: Double) -> Color {
+    guard !t.isNaN else { return .clear }
     let t = min(max(t, 0), 1)
+    if let table { return table[min(Int(t * 256), 255)] }
     guard colors.count > 1 else { return colors[0] }
     let scaled = t * Double(colors.count - 1)
     let lo = Int(scaled)
@@ -153,65 +176,20 @@ extension ColorPalette {
 
 extension ColorPalette {
 
-  /// Viridis perceptually-uniform sequential palette (~16 key stops).
-  public static let viridis = ColorPalette(
-    name: "viridis",
-    colors: [
-      Color(hex: "#440154")!, Color(hex: "#48186a")!, Color(hex: "#472d7b")!,
-      Color(hex: "#424086")!, Color(hex: "#3b528b")!, Color(hex: "#33638d")!,
-      Color(hex: "#2c728e")!, Color(hex: "#26828e")!, Color(hex: "#21918c")!,
-      Color(hex: "#1fa088")!, Color(hex: "#28ae80")!, Color(hex: "#3fbc73")!,
-      Color(hex: "#5ec962")!, Color(hex: "#84d44b")!, Color(hex: "#addc30")!,
-      Color(hex: "#fde725")!,
-    ])
+  /// Viridis, the perceptually uniform default map of matplotlib.
+  public static let viridis = ColorPalette(name: "viridis", table: ColorMapTables.viridis)
 
-  /// Plasma perceptually-uniform sequential palette (~16 key stops).
-  public static let plasma = ColorPalette(
-    name: "plasma",
-    colors: [
-      Color(hex: "#0d0887")!, Color(hex: "#3a049a")!, Color(hex: "#5c01a6")!,
-      Color(hex: "#7e03a8")!, Color(hex: "#9c179e")!, Color(hex: "#b52f8c")!,
-      Color(hex: "#cc4778")!, Color(hex: "#de6065")!, Color(hex: "#ed7953")!,
-      Color(hex: "#f89540")!, Color(hex: "#fdb42f")!, Color(hex: "#fbd124")!,
-      Color(hex: "#f5e626")!, Color(hex: "#eff821")!, Color(hex: "#f0f921")!,
-      Color(hex: "#f0f921")!,
-    ])
+  /// Plasma, a perceptually uniform map from blue to yellow.
+  public static let plasma = ColorPalette(name: "plasma", table: ColorMapTables.plasma)
 
-  /// Magma perceptually-uniform sequential palette (~16 key stops).
-  public static let magma = ColorPalette(
-    name: "magma",
-    colors: [
-      Color(hex: "#000004")!, Color(hex: "#0c0926")!, Color(hex: "#221150")!,
-      Color(hex: "#400f74")!, Color(hex: "#5f187f")!, Color(hex: "#7b2382")!,
-      Color(hex: "#982d80")!, Color(hex: "#b63679")!, Color(hex: "#d3436e")!,
-      Color(hex: "#e95462")!, Color(hex: "#f1605d")!, Color(hex: "#f8765c")!,
-      Color(hex: "#fe9f6d")!, Color(hex: "#fecb90")!, Color(hex: "#fde2c3")!,
-      Color(hex: "#fcfdbf")!,
-    ])
+  /// Magma, a perceptually uniform map from black to pale yellow.
+  public static let magma = ColorPalette(name: "magma", table: ColorMapTables.magma)
 
-  /// Inferno perceptually-uniform sequential palette (~16 key stops).
-  public static let inferno = ColorPalette(
-    name: "inferno",
-    colors: [
-      Color(hex: "#000004")!, Color(hex: "#0d0829")!, Color(hex: "#210c4a")!,
-      Color(hex: "#3b0f70")!, Color(hex: "#56157f")!, Color(hex: "#721f81")!,
-      Color(hex: "#8c2981")!, Color(hex: "#a8327d")!, Color(hex: "#c43c75")!,
-      Color(hex: "#da4e6b")!, Color(hex: "#ed6657")!, Color(hex: "#f7814e")!,
-      Color(hex: "#fca050")!, Color(hex: "#fec372")!, Color(hex: "#fee49c")!,
-      Color(hex: "#fcffa4")!,
-    ])
+  /// Inferno, a perceptually uniform map from black to bright yellow.
+  public static let inferno = ColorPalette(name: "inferno", table: ColorMapTables.inferno)
 
-  /// Coolwarm diverging palette (blue → white → red, ~16 key stops).
-  public static let coolwarm = ColorPalette(
-    name: "coolwarm",
-    colors: [
-      Color(hex: "#3b4cc0")!, Color(hex: "#5977d8")!, Color(hex: "#7b9ff9")!,
-      Color(hex: "#9fbfff")!, Color(hex: "#bcd4f6")!, Color(hex: "#d9e8f5")!,
-      Color(hex: "#ead4c8")!, Color(hex: "#f7b89c")!, Color(hex: "#f49577")!,
-      Color(hex: "#e8705a")!, Color(hex: "#d44e45")!, Color(hex: "#b40426")!,
-      Color(hex: "#c03232")!, Color(hex: "#cc4040")!, Color(hex: "#d45050")!,
-      Color(hex: "#b40426")!,
-    ])
+  /// Coolwarm, a diverging map from blue through grey to red.
+  public static let coolwarm = ColorPalette(name: "coolwarm", table: ColorMapTables.coolwarm)
 }
 
 // MARK: - ColorCycle

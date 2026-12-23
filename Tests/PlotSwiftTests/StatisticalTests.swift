@@ -198,8 +198,8 @@ final class BoxplotTests: XCTestCase {
 
   func testBoxplot_whiskerLinesAdded() {
     axes.boxplot([[1.0, 2, 3, 4, 5]])
-    // Two whisker fill-betweens per group.
-    XCTAssertEqual(axes.fillBetweens.count, 2)
+    // Two whiskers and two caps per group.
+    XCTAssertEqual(axes.dataSeries.filter { $0.seriesType == .line }.count, 4)
   }
 }
 

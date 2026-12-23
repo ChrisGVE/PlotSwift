@@ -169,7 +169,7 @@ extension Axes {
     fmt: String = "%.1f"
   ) {
     guard !data.isEmpty else { return }
-    let flat = data.flatMap { $0 }
+    let flat = data.flatMap { $0 }.filter { $0.isFinite }
     guard let vmin = flat.min(), let vmax = flat.max() else { return }
     let entry = HeatmapData(
       values: data, palette: palette,
@@ -197,8 +197,9 @@ extension Axes {
     let iqr = q3 - q1
     let loFence = q1 - 1.5 * iqr
     let hiFence = q3 + 1.5 * iqr
-    let whiskerLo = sorted.first(where: { $0 >= loFence }) ?? q1
-    let whiskerHi = sorted.last(where: { $0 <= hiFence }) ?? q3
+    // A whisker never ends inside the box.
+    let whiskerLo = min(sorted.first(where: { $0 >= loFence }) ?? q1, q1)
+    let whiskerHi = max(sorted.last(where: { $0 <= hiFence }) ?? q3, q3)
     let outliers = sorted.filter { $0 < loFence || $0 > hiFence }
 
     // IQR box (height = q3 - q1, baseline = q1)
@@ -213,10 +214,8 @@ extension Axes {
       bottom: [med - 0.01 * (q3 - q1 + 1e-9)],
       color: .black, edgeColor: .black, edgeWidth: 0)
 
-    // Whisker lines via fill-betweens (zero-width polygon = vertical line)
-    let half = width * 0.1
-    appendWhiskerLine(x: x, half: half, y0: q1, y1: whiskerLo)
-    appendWhiskerLine(x: x, half: half, y0: q3, y1: whiskerHi)
+    appendWhisker(x: x, capWidth: width / 2, from: q1, to: whiskerLo)
+    appendWhisker(x: x, capWidth: width / 2, from: q3, to: whiskerHi)
 
     // Outlier scatter
     if !outliers.isEmpty {
@@ -225,14 +224,10 @@ extension Axes {
     }
   }
 
-  /// Appends a vertical whisker line as a thin `FillBetween` polygon.
-  private func appendWhiskerLine(x: Double, half: Double, y0: Double, y1: Double) {
-    let xs = [x - half, x + half, x + half, x - half]
-    let tops = [y1, y1, y1, y1]
-    let bots = [y0, y0, y0, y0]
-    fillBetweens.append(FillBetween(
-      x: xs, y1: tops, y2: bots,
-      color: .black, alpha: 1.0, edgeColor: .black, edgeWidth: 1.0))
+  /// Adds a whisker from the edge of the box to its end, and the cap at that end.
+  private func appendWhisker(x: Double, capWidth: Double, from edge: Double, to end: Double) {
+    plot([x, x], [edge, end], color: .black, lineWidth: 1)
+    plot([x - capWidth / 2, x + capWidth / 2], [end, end], color: .black, lineWidth: 1)
   }
 
   /// Draws one violin at `x` using a Gaussian KDE mirrored around the position axis.

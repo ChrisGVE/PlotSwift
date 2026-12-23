@@ -204,7 +204,7 @@ extension Axes {
       context.strokePath()
     }
     if series.marker != .none {
-      context.setFillColor(series.color)
+      setMarkerPaint(context, color: series.color)
       for i in 0..<series.x.count
       where transform.canPlace(x: series.x[i], y: series.y[i]) {
         let (px, py) = transform.dataToPixel(x: series.x[i], y: series.y[i])
@@ -221,14 +221,21 @@ extension Axes {
   ) {
     guard series.x.count == series.y.count, !series.x.isEmpty else { return }
     context.saveState()
-    context.setFillColor(series.color)
-    context.setAlpha(series.color.alpha)
+    setMarkerPaint(context, color: series.color)
     for i in 0..<series.x.count
     where transform.canPlace(x: series.x[i], y: series.y[i]) {
       let (px, py) = transform.dataToPixel(x: series.x[i], y: series.y[i])
       context.drawMarker(style: series.marker, x: px, y: py, size: series.markerSize)
     }
     context.restoreState()
+  }
+
+  /// Fills markers with `color` and gives them a solid edge of the same colour.
+  private func setMarkerPaint(_ context: DrawingContext, color: Color) {
+    context.setFillColor(color)
+    context.setStrokeColor(color)
+    context.setStrokeWidth(1)
+    context.setStrokeStyle(.solid)
   }
 
   private func renderBarSeries(
@@ -283,8 +290,12 @@ extension Axes {
     guard let yl = yLabel else { return }
     let bounds = layout.area.bounds
     let x = onRight ? Double(bounds.maxX) - 14 : Double(bounds.minX) + 14
-    let cy = Double(rect.minY) + Double(rect.height) / 2
+    let cy = Double(rect.midY)
+    // A quarter turn about the label's own position, so that it reads upwards.
+    context.pushTransform(
+      CGAffineTransform(translationX: x, y: cy).rotated(by: -.pi / 2).translatedBy(x: -x, y: -cy))
     context.text(yl, x: x, y: cy, style: yLabelStyle ?? axisLabelStyle)
+    context.popTransform()
   }
 
   private var axisLabelStyle: TextStyle {
@@ -298,21 +309,19 @@ extension Axes {
       let rows = hm.values.count
       guard rows > 0 else { continue }
       let cols = hm.values[0].count
-      let span = hm.vmax - hm.vmin
       let annotStyle = TextStyle(
         fontFamily: style.fontFamily, fontSize: 8, anchor: .middle)
       for row in 0..<rows {
         for col in 0..<cols {
           let v = hm.values[row][col]
-          let t = span > 0 ? (v - hm.vmin) / span : 0.5
-          let cellColor = hm.palette.color(at: t)
+          let cellColor = hm.palette.color(for: v, from: hm.vmin, to: hm.vmax)
           let (px1, py1) = transform.dataToPixel(x: Double(col), y: Double(rows - row - 1))
           let (px2, py2) = transform.dataToPixel(x: Double(col + 1), y: Double(rows - row))
           context.saveState()
           context.setFillColor(cellColor)
           context.rect(min(px1, px2), min(py1, py2), abs(px2 - px1), abs(py2 - py1))
           context.fillPath()
-          if hm.annotate {
+          if hm.annotate, v.isFinite {
             let label = String(format: hm.fmt, v)
             let cx = (px1 + px2) / 2
             let cy = (py1 + py2) / 2

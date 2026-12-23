@@ -262,7 +262,7 @@ final class DrawingContextRenderTests: XCTestCase {
   func testToHexClamps() {
     let color = Color(red: 1.5, green: -0.1, blue: 0.5)
     let hex = color.toHex()
-    XCTAssertEqual(hex, "#FF007F")
+    XCTAssertEqual(hex, "#FF0080")
   }
 
   // MARK: - Bounds Improvements

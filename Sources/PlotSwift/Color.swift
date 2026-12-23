@@ -114,20 +114,22 @@ public struct Color: Equatable, Sendable {
     }
   }
 
-  /// Returns the color as a CoreGraphics CGColor.
+  /// The color as a CoreGraphics color in the sRGB color space, which SVG and
+  /// hex strings use as well.
   public var cgColor: CGColor {
-    CGColor(red: red, green: green, blue: blue, alpha: alpha)
+    CGColor(srgbRed: red, green: green, blue: blue, alpha: alpha)
   }
 
   /// Converts the color to a hex string.
   /// - Parameter includeAlpha: If true, includes alpha as the last two digits
   /// - Returns: A hex string in format "#RRGGBB" or "#RRGGBBAA"
   public func toHex(includeAlpha: Bool = false) -> String {
-    let r = Int(min(max(red, 0), 1) * 255)
-    let g = Int(min(max(green, 0), 1) * 255)
-    let b = Int(min(max(blue, 0), 1) * 255)
+    // The initializer keeps every component within 0...1.
+    let r = Int((red * 255).rounded())
+    let g = Int((green * 255).rounded())
+    let b = Int((blue * 255).rounded())
     if includeAlpha {
-      let a = Int(min(max(alpha, 0), 1) * 255)
+      let a = Int((alpha * 255).rounded())
       return String(format: "#%02X%02X%02X%02X", r, g, b, a)
     }
     return String(format: "#%02X%02X%02X", r, g, b)
@@ -138,21 +140,21 @@ public struct Color: Equatable, Sendable {
     Color(red: red, green: green, blue: blue, alpha: alpha)
   }
 
-  // Predefined colors
+  // Predefined colors, with the values of CSS and matplotlib
   public static let black = Color(red: 0, green: 0, blue: 0)
   public static let white = Color(red: 1, green: 1, blue: 1)
   public static let red = Color(red: 1, green: 0, blue: 0)
-  public static let green = Color(red: 0, green: 0.5, blue: 0)
+  public static let green = Color(hex: "#008000")!
   public static let blue = Color(red: 0, green: 0, blue: 1)
   public static let yellow = Color(red: 1, green: 1, blue: 0)
   public static let cyan = Color(red: 0, green: 1, blue: 1)
   public static let magenta = Color(red: 1, green: 0, blue: 1)
-  public static let orange = Color(red: 1, green: 0.647, blue: 0)
-  public static let purple = Color(red: 0.5, green: 0, blue: 0.5)
-  public static let brown = Color(red: 0.647, green: 0.165, blue: 0.165)
-  public static let pink = Color(red: 1, green: 0.753, blue: 0.796)
-  public static let gray = Color(red: 0.5, green: 0.5, blue: 0.5)
-  public static let lightGray = Color(red: 0.75, green: 0.75, blue: 0.75)
-  public static let darkGray = Color(red: 0.25, green: 0.25, blue: 0.25)
+  public static let orange = Color(hex: "#FFA500")!
+  public static let purple = Color(hex: "#800080")!
+  public static let brown = Color(hex: "#A52A2A")!
+  public static let pink = Color(hex: "#FFC0CB")!
+  public static let gray = Color(hex: "#808080")!
+  public static let lightGray = Color(hex: "#D3D3D3")!
+  public static let darkGray = Color(hex: "#A9A9A9")!
   public static let clear = Color(red: 0, green: 0, blue: 0, alpha: 0)
 }

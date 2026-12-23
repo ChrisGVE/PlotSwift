@@ -28,9 +28,9 @@ struct StepPlotTests {
   func prePlacement() {
     let ax = makeAxes()
     let series = ax.step([1, 2, 3], [10, 20, 30], where: .pre)
-    // Expected expanded points: (1,10),(2,10),(2,20),(3,20),(3,30)
-    #expect(series.x == [1, 2, 2, 3, 3])
-    #expect(series.y == [10, 10, 20, 20, 30])
+    // Expected, as matplotlib's steps-pre: (1,10),(1,20),(2,20),(2,30),(3,30)
+    #expect(series.x == [1, 1, 2, 2, 3])
+    #expect(series.y == [10, 20, 20, 30, 30])
   }
 
   @Test("post placement doubles interior x-values")

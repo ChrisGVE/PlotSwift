@@ -49,6 +49,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `zorder`, `isVisible` and `alpha` can be changed afterwards. `addArtist`,
   `removeArtist` and `findArtists(_:)` manage the list, and code outside PlotSwift can
   add kinds of plot of its own.
+- **Plots made of parts** — `boxplot`, `violinplot`, `errorbar`, `stem`, `pointplot`,
+  `quiver`, `streamplot`, `eventplot`, `imshow`, `pcolormesh`, `kdeplot` with a fill and
+  `scatterplot` with sizes add one `ArtistGroup`, which is hidden, removed and made
+  transparent as one. Plot functions that returned nothing return what they add.
 - **Limits in use** — `Axes.viewLimits` reads the limits, set or computed, and
   `Axes.dataTransform` converts between data and figure points.
 - **Animation** — `AnimationScene` for frame sequences, with PNG frame export.

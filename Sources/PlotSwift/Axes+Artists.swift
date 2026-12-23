@@ -16,11 +16,13 @@ extension Axes {
 
   /// The artists of one type, in the order they were added, as matplotlib's `findobj`.
   ///
+  /// Groups are opened: the parts of a group are found, the group itself is not.
+  ///
   /// ```swift
   /// for line in ax.findArtists(DataSeries.self) { line.lineWidth = 3 }
   /// ```
   public func findArtists<T: Artist>(_ type: T.Type) -> [T] {
-    artists.compactMap { $0 as? T }
+    artists.leaves.compactMap { $0.artist as? T }
   }
 
   var dataSeries: [DataSeries] { findArtists(DataSeries.self) }

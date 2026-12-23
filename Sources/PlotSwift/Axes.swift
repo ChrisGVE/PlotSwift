@@ -99,6 +99,8 @@ public final class Axes {
 
   // MARK: Internal state
 
+  /// The group that plot functions are adding to, if any.
+  private var openGroup: ArtistGroup?
   internal var colorCycle: ColorCycle
   internal var showLegend: Bool = false
   internal var legendPosition: LegendPosition = .topRight
@@ -198,16 +200,37 @@ public final class Axes {
 
   /// Adds an artist, which can be of a kind defined outside PlotSwift.
   public func addArtist(_ artist: any Artist) {
-    artists.append(artist)
+    addArtist(artist, item: nil)
   }
 
-  /// Removes an artist.
+  /// Adds an artist to the group that is open, naming the data item of the group that
+  /// it shows, or to the axes when no group is open.
+  func addArtist(_ artist: any Artist, item: Int?) {
+    if let openGroup {
+      openGroup.add(artist, item: item)
+    } else {
+      artists.append(artist)
+    }
+  }
+
+  /// Adds one group of everything that `build` adds.
+  /// - Parameter item: Which data item of the enclosing group this one shows.
+  @discardableResult
+  func group(item: Int? = nil, _ build: () -> Void) -> ArtistGroup {
+    let group = ArtistGroup()
+    let enclosing = openGroup
+    openGroup = group
+    build()
+    openGroup = enclosing
+    addArtist(group, item: item)
+    return group
+  }
+
+  /// Removes an artist, which can be a part of a group.
   /// - Returns: Whether the artist was on this axes.
   @discardableResult
   public func removeArtist(_ artist: any Artist) -> Bool {
-    guard let index = artists.firstIndex(where: { $0 === artist }) else { return false }
-    artists.remove(at: index)
-    return true
+    artists.removeArtist(artist)
   }
 
   /// The next color of the cycle that gives each new plot its own color.

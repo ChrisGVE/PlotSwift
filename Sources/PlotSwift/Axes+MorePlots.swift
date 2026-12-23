@@ -75,6 +75,8 @@ extension Axes {
   ///   - color: Color for stems and markers; cycles automatically when `nil`.
   ///   - marker: Marker shape drawn at each tip (default: `.circle`).
   ///   - label: Legend label applied to the tip markers series.
+  /// - Returns: The stems and their tips; the item of both is the index of the point.
+  @discardableResult
   public func stem(
     _ x: [Double],
     _ y: [Double],
@@ -82,13 +84,16 @@ extension Axes {
     color: Color? = nil,
     marker: MarkerStyle = .circle,
     label: String? = nil
-  ) {
-    guard !x.isEmpty, x.count == y.count else { return }
-    let c = color ?? nextColor()
-    for i in x.indices {
-      plot([x[i], x[i]], [baseline, y[i]], color: c, lineWidth: 1.0)
+  ) -> ArtistGroup {
+    group {
+      guard !x.isEmpty, x.count == y.count else { return }
+      let c = color ?? nextColor()
+      for i in x.indices {
+        addArtist(
+          DataSeries(x: [x[i], x[i]], y: [baseline, y[i]], color: c, lineWidth: 1.0), item: i)
+      }
+      scatter(x, y, color: c, marker: marker, label: label)
     }
-    scatter(x, y, color: c, marker: marker, label: label)
   }
 
   // MARK: Stackplot
@@ -102,22 +107,24 @@ extension Axes {
   ///   - ys: Array of y arrays, one per layer.
   ///   - colors: Colors for each layer; cycles automatically when `nil`.
   ///   - labels: Legend labels for each layer.
+  /// - Returns: One ``FillBetween`` per layer.
+  @discardableResult
   public func stackplot(
     _ x: [Double],
     _ ys: [[Double]],
     colors: [Color]? = nil,
     labels: [String]? = nil
-  ) {
-    guard !ys.isEmpty, !x.isEmpty else { return }
+  ) -> [FillBetween] {
+    guard !ys.isEmpty, !x.isEmpty else { return [] }
     var cumulative = Array(repeating: 0.0, count: x.count)
-    for (i, layer) in ys.enumerated() {
+    return ys.enumerated().map { i, layer in
       let normalized = layer.count == x.count
         ? layer : Array(repeating: 0.0, count: x.count)
       let previous = cumulative
       cumulative = zip(cumulative, normalized).map(+)
       let c = colors?[safe: i] ?? nextColor()
       let lbl = labels?[safe: i]
-      fillBetween(x, cumulative, previous, color: c, alpha: 0.7, label: lbl)
+      return fillBetween(x, cumulative, previous, color: c, alpha: 0.7, label: lbl)
     }
   }
 
@@ -170,22 +177,21 @@ extension Axes {
   ///     (default: `.horizontal`).
   ///   - color: Line color; cycles automatically when `nil`.
   ///   - lineWidth: Stroke width of each event line (default: `0.7`).
+  /// - Returns: The event lines; the item of each is the index of its event.
+  @discardableResult
   public func eventplot(
     _ positions: [Double],
     orientation: EventOrientation = .horizontal,
     color: Color? = nil,
     lineWidth: Double = 0.7
-  ) {
-    guard !positions.isEmpty else { return }
-    let c = color ?? nextColor()
-    switch orientation {
-    case .horizontal:
-      for pos in positions {
-        axvline(x: pos, color: c, lineWidth: lineWidth)
-      }
-    case .vertical:
-      for pos in positions {
-        axhline(y: pos, color: c, lineWidth: lineWidth)
+  ) -> ArtistGroup {
+    group {
+      guard !positions.isEmpty else { return }
+      let c = color ?? nextColor()
+      for (index, position) in positions.enumerated() {
+        let axis: ReferenceLine.Axis =
+          orientation == .horizontal ? .vertical(x: position) : .horizontal(y: position)
+        addArtist(ReferenceLine(axis: axis, color: c, lineWidth: lineWidth), item: index)
       }
     }
   }

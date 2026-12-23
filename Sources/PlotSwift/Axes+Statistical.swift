@@ -27,20 +27,25 @@ extension Axes {
   ///   - widths: Box width as a fraction of the inter-position spacing (default `0.5`).
   ///   - color: Fill color; cycles automatically when `nil`.
   ///   - labels: Legend labels per group.
+  /// - Returns: The boxes; the item of each is the index of its dataset.
+  @discardableResult
   public func boxplot(
     _ data: [[Double]],
     positions: [Double]? = nil,
     widths: Double = 0.5,
     color: Color? = nil,
     labels: [String]? = nil
-  ) {
+  ) -> ArtistGroup {
     let pos = positions ?? data.indices.map { Double($0 + 1) }
-    for (idx, group) in data.enumerated() {
-      guard !group.isEmpty, idx < pos.count else { continue }
-      let fill = color ?? nextColor()
-      let x = pos[idx]
-      let label = labels.flatMap { $0.indices.contains(idx) ? $0[idx] : nil }
-      drawBox(group: group, x: x, width: widths, color: fill, label: label)
+    return group {
+      for (idx, values) in data.enumerated() {
+        guard !values.isEmpty, idx < pos.count else { continue }
+        let fill = color ?? nextColor()
+        let label = labels.flatMap { $0.indices.contains(idx) ? $0[idx] : nil }
+        group(item: idx) {
+          drawBox(group: values, x: pos[idx], width: widths, color: fill, label: label)
+        }
+      }
     }
   }
 
@@ -54,19 +59,26 @@ extension Axes {
   ///   - widths: Half-width scale for the violin (default `0.8`).
   ///   - color: Fill color; cycles automatically when `nil`.
   ///   - showMedian: When `true`, draws a dot at the median (default `true`).
+  /// - Returns: The violins; the item of each is the index of its dataset.
+  @discardableResult
   public func violinplot(
     _ data: [[Double]],
     positions: [Double]? = nil,
     widths: Double = 0.8,
     color: Color? = nil,
     showMedian: Bool = true
-  ) {
+  ) -> ArtistGroup {
     let pos = positions ?? data.indices.map { Double($0 + 1) }
-    for (idx, group) in data.enumerated() {
-      guard !group.isEmpty, idx < pos.count else { continue }
-      let fill = color ?? nextColor()
-      let x = pos[idx]
-      drawViolin(group: group, x: x, halfWidth: widths / 2, color: fill, showMedian: showMedian)
+    return group {
+      for (idx, values) in data.enumerated() {
+        guard !values.isEmpty, idx < pos.count else { continue }
+        let fill = color ?? nextColor()
+        group(item: idx) {
+          drawViolin(
+            group: values, x: pos[idx], halfWidth: widths / 2, color: fill,
+            showMedian: showMedian)
+        }
+      }
     }
   }
 
@@ -83,6 +95,9 @@ extension Axes {
   ///   - fill: When `true`, shades the area under the curve.
   ///   - alpha: Opacity of the fill (default `0.3`).
   ///   - label: Legend label.
+  /// - Returns: The ``DataSeries`` of the curve, or with a fill the ``ArtistGroup`` of
+  ///   curve and area; `nil` when there is nothing to draw.
+  @discardableResult
   public func kdeplot(
     _ data: [Double],
     bandwidth: Double? = nil,
@@ -90,18 +105,16 @@ extension Axes {
     fill: Bool = false,
     alpha: Double = 0.3,
     label: String? = nil
-  ) {
-    guard !data.isEmpty else { return }
+  ) -> (any Artist)? {
+    guard !data.isEmpty else { return nil }
     let c = color ?? nextColor()
     let h = bandwidth ?? silvermanBandwidth(data)
-    guard h > 0 else { return }
+    guard h > 0 else { return nil }
     let (xs, ys) = gaussianKDE(data: data, bandwidth: h, steps: 200)
-    plot(xs, ys, color: c, lineStyle: .solid, label: label)
-    if fill {
-      let fb = FillBetween(
-        x: xs, y1: ys, y2: Array(repeating: 0, count: xs.count),
-        color: c, alpha: alpha)
-      addArtist(fb)
+    guard fill else { return plot(xs, ys, color: c, label: label) }
+    return group {
+      plot(xs, ys, color: c, label: label)
+      fillBetween(xs, ys, color: c, alpha: alpha)
     }
   }
 
@@ -113,12 +126,14 @@ extension Axes {
   ///   - data: Input sample values.
   ///   - color: Line color; cycles automatically when `nil`.
   ///   - label: Legend label.
+  /// - Returns: The created ``DataSeries``, or `nil` without data.
+  @discardableResult
   public func ecdfplot(
     _ data: [Double],
     color: Color? = nil,
     label: String? = nil
-  ) {
-    guard !data.isEmpty else { return }
+  ) -> DataSeries? {
+    guard !data.isEmpty else { return nil }
     let c = color ?? nextColor()
     let sorted = data.sorted()
     let n = Double(sorted.count)
@@ -132,7 +147,7 @@ extension Axes {
       xs.append(v)
       ys.append(Double(i + 1) / n)
     }
-    plot(xs, ys, color: c, lineStyle: .solid, label: label)
+    return plot(xs, ys, color: c, lineStyle: .solid, label: label)
   }
 
   // MARK: Heatmap
@@ -144,13 +159,15 @@ extension Axes {
   ///   - palette: Palette for scalar-to-color mapping (default `.viridis`).
   ///   - annotate: When `true`, renders each cell's numeric value.
   ///   - fmt: `String(format:)` format string for cell annotations (default `"%.1f"`).
+  /// - Returns: The created ``HeatmapData``, or `nil` without data.
+  @discardableResult
   public func heatmap(
     _ data: [[Double]],
     palette: ColorPalette = .viridis,
     annotate: Bool = false,
     fmt: String = "%.1f"
-  ) {
-    guard !data.isEmpty else { return }
+  ) -> HeatmapData? {
+    guard !data.isEmpty else { return nil }
     let flat = data.flatMap { $0 }.filter { $0.isFinite }
     // Data without any value still show their grid, with every cell empty.
     let vmin = flat.min() ?? 0
@@ -165,6 +182,7 @@ extension Axes {
     let nCols = Double(data[0].count)
     setXLim(0, nCols)
     setYLim(0, nRows)
+    return entry
   }
 }
 

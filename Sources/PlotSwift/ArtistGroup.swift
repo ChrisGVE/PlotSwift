@@ -1,0 +1,145 @@
+//
+//  ArtistGroup.swift
+//  PlotSwift
+//
+//  Several artists that are listed, hidden, removed and found as one, and the
+//  opening of groups that drawing, limits and legend share.
+//
+//  Copyright (c) 2026 Christian C. Berclaz. All rights reserved.
+//  Licensed under the Apache License 2.0.
+//
+
+import CoreGraphics
+import Foundation
+
+// MARK: - ArtistGroup
+
+/// A plot made of several parts, such as a box plot, as matplotlib's containers.
+///
+/// The parts keep their own places in the drawing order. Hiding, opacity and removal
+/// of the group apply to all of them, and a mark found on a figure belongs to the
+/// outermost group. A part can itself be a group.
+///
+/// ```swift
+/// let boxes = ax.boxplot([first, second])
+/// boxes.alpha = 0.5
+/// ax.removeArtist(boxes)
+/// ```
+public final class ArtistGroup: Artist {
+
+  private var entries: [(part: any Artist, item: Int?)] = []
+
+  /// Whether the group is drawn; a part is drawn when it is visible itself as well.
+  public var isVisible = true
+  /// Multiplies the opacity of each part.
+  public var alpha = 1.0
+
+  /// Creates a group of `parts`, in this order.
+  public init(_ parts: [any Artist] = []) {
+    entries = parts.map { ($0, nil) }
+  }
+
+  // MARK: Parts
+
+  /// The parts, in the order they were added.
+  public var parts: [any Artist] { entries.map(\.part) }
+
+  /// Adds a part.
+  /// - Parameter item: Which data item of the group the whole part shows, such as the
+  ///   index of an arrow. It replaces the items that the part names itself; `nil` keeps
+  ///   those.
+  public func add(_ part: any Artist, item: Int? = nil) {
+    entries.append((part, item))
+  }
+
+  /// Removes a part, also from a group inside this one.
+  /// - Returns: Whether the part was found.
+  @discardableResult
+  public func remove(_ part: any Artist) -> Bool {
+    if let index = entries.firstIndex(where: { $0.part === part }) {
+      entries.remove(at: index)
+      return true
+    }
+    return parts.removeFromGroups(part)
+  }
+
+  // MARK: Properties taken from the parts
+
+  /// The label of the first part that has one. Setting it renames that part, or
+  /// labels the first part when none has a label.
+  public var label: String? {
+    get { parts.lazy.compactMap(\.label).first }
+    set { (parts.first { $0.label != nil } ?? parts.first)?.label = newValue }
+  }
+
+  /// The highest `zorder` of the parts. Setting it gives all parts the same one.
+  public var zorder: Double {
+    get { parts.map(\.zorder).max() ?? 0 }
+    set { parts.forEach { $0.zorder = newValue } }
+  }
+
+  /// The values of all parts.
+  public var limitValues: (x: [Double], y: [Double]) {
+    let values = parts.map(\.limitValues)
+    return (values.flatMap(\.x), values.flatMap(\.y))
+  }
+
+  /// Draws the parts in their order. On an axes each part is drawn at its own place
+  /// between the other artists instead.
+  public func draw(in area: DrawingArea) {
+    area.draw(parts)
+  }
+
+  // MARK: Leaves
+
+  fileprivate func leaves(inside group: Leaf) -> [Leaf] {
+    entries.flatMap { part, item in
+      Leaf(
+        artist: part, outermost: group.outermost, item: group.item ?? item,
+        isVisible: group.isVisible && part.isVisible, alpha: group.alpha * part.alpha
+      ).opened
+    }
+  }
+}
+
+// MARK: - Leaf
+
+/// An artist that draws itself, with what it takes from the groups around it.
+struct Leaf {
+  let artist: any Artist
+  /// The outermost group around the artist, or the artist itself.
+  let outermost: any Artist
+  /// The data item that the whole artist shows, when a group names one.
+  let item: Int?
+  let isVisible: Bool
+  let alpha: Double
+
+  /// The artist, or the leaves of the group that it is.
+  fileprivate var opened: [Leaf] {
+    (artist as? ArtistGroup)?.leaves(inside: self) ?? [self]
+  }
+}
+
+extension Array where Element == any Artist {
+
+  /// The artists with all groups opened, in the order they were added.
+  var leaves: [Leaf] {
+    flatMap {
+      Leaf(artist: $0, outermost: $0, item: nil, isVisible: $0.isVisible, alpha: $0.alpha).opened
+    }
+  }
+
+  /// Removes `artist` from the list, or from a group on it.
+  /// - Returns: Whether it was found.
+  mutating func removeArtist(_ artist: any Artist) -> Bool {
+    if let index = firstIndex(where: { $0 === artist }) {
+      remove(at: index)
+      return true
+    }
+    return removeFromGroups(artist)
+  }
+
+  fileprivate func removeFromGroups(_ artist: any Artist) -> Bool {
+    contains { ($0 as? ArtistGroup)?.remove(artist) ?? false }
+  }
+}

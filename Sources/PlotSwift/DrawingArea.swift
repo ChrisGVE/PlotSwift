@@ -73,18 +73,21 @@ extension DrawingArea {
   typealias FixedPart = (zorder: Double, draw: () -> Void)
 
   /// Draws the visible ones of `artists` from the lowest `zorder` to the highest, and
-  /// in the given order where it is equal.
+  /// in the given order where it is equal. Each part of a group has its own place.
   /// - Parameter fixed: Drawn between them, in this order; an artist with the same
   ///   `zorder` as a fixed part is drawn before it.
   func draw(_ artists: [any Artist], around fixed: [FixedPart] = []) {
     var waiting = fixed[...]
     // The sort of the standard library is stable.
-    for artist in artists.sorted(by: { $0.zorder < $1.zorder }) where artist.isVisible {
-      while let next = waiting.first, next.zorder < artist.zorder {
+    let leaves = artists.leaves.filter(\.isVisible)
+      .map { (leaf: $0, zorder: $0.artist.zorder) }
+      .sorted { $0.zorder < $1.zorder }
+    for (leaf, zorder) in leaves {
+      while let next = waiting.first, next.zorder < zorder {
         next.draw()
         waiting.removeFirst()
       }
-      isolated(alpha: artist.alpha) { artist.draw(in: $0) }
+      isolated(alpha: leaf.alpha) { leaf.artist.draw(in: $0) }
     }
     waiting.forEach { $0.draw() }
   }

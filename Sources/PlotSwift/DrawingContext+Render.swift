@@ -186,10 +186,9 @@ extension DrawingContext {
   }
 
   private func makeCTFont(style: TextStyle) -> CTFont {
-    let requestedFont = CTFontCreateWithName(
-      style.fontFamily as CFString, style.fontSize, nil)
-
     let baseFont: CTFont
+    // No font is called "sans-serif". Looking one up asks the font server each time,
+    // and many exports at once then block each other.
     if style.fontFamily == "sans-serif" {
       #if os(macOS)
         baseFont =
@@ -199,7 +198,7 @@ extension DrawingContext {
         baseFont = CTFontCreateWithName("Helvetica" as CFString, style.fontSize, nil)
       #endif
     } else {
-      baseFont = requestedFont
+      baseFont = CTFontCreateWithName(style.fontFamily as CFString, style.fontSize, nil)
     }
 
     switch style.fontWeight {

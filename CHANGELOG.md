@@ -82,6 +82,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `viridis`, `plasma`, `magma`, `inferno` and `coolwarm` give the 256 colors of the
   original maps, and the named colors those of CSS. The default grid, drawn in `lightGray`, is
   therefore lighter.
+- Many PNG or PDF exports at the same time no longer block each other: the default
+  font family is not looked up under a name that no font has.
 - `toHex` rounds to the nearest value instead of rounding down.
 - The y label is turned to read upwards.
 - SVG output shows the same picture as PNG and PDF: it is no longer mirrored

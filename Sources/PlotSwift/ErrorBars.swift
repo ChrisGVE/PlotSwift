@@ -71,6 +71,11 @@ public final class ErrorBarData: Artist {
     }
   }
 
+  /// Draws a line as wide as the bars.
+  public func drawLegendKey(in rect: CGRect, of area: DrawingArea) {
+    area.context.drawLegendLine(in: rect, color: color, width: lineWidth)
+  }
+
   /// Draws a line with a cap at both ends that reaches `cap` to either side.
   private func drawBar(
     on context: DrawingContext, from start: CGPoint, to end: CGPoint, cap: CGVector

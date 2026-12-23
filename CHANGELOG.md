@@ -42,8 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Ticks, ranges and transforms** — `TickGenerator` and tick formatters,
   `DataRange`, `AxisLimits`, `LinearTransform` and `LogTransform`.
 - **Legend and grid** — `Axes.legend(position:)` with four corner positions, listing
-  lines, markers, bars and filled areas, and
-  `Axes.grid(_:color:lineStyle:lineWidth:)`.
+  every labelled artist but heatmaps and annotations, each with a sample in its own
+  colors, and `Axes.grid(_:color:lineStyle:lineWidth:)`.
 - **Artists** — everything plotted is an `Artist` on one public list,
   `Axes.artists`. The plot functions return the drawn object, whose data, colors,
   `zorder`, `isVisible` and `alpha` can be changed afterwards. `addArtist`,

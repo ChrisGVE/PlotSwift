@@ -136,11 +136,7 @@ public final class DataSeries: Artist {
 
   /// Draws a piece of the line. Markers without a line get one of the default width.
   public func drawLegendKey(in rect: CGRect, of area: DrawingArea) {
-    area.context.setStrokeColor(color)
-    area.context.setStrokeWidth(lineWidth > 0 ? lineWidth : area.style.lineWidth)
-    area.context.addLines([
-      CGPoint(x: rect.minX, y: rect.midY), CGPoint(x: rect.maxX, y: rect.midY),
-    ])
-    area.context.strokePath()
+    area.context.drawLegendLine(
+      in: rect, color: color, width: lineWidth > 0 ? lineWidth : area.style.lineWidth)
   }
 }

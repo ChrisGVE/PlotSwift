@@ -72,6 +72,12 @@ public final class ReferenceLine: Artist, Equatable {
     }
     area.context.strokePath()
   }
+
+  /// Draws a piece of the line, with its dashes.
+  public func drawLegendKey(in rect: CGRect, of area: DrawingArea) {
+    area.context.setStrokeStyle(lineStyle)
+    area.context.drawLegendLine(in: rect, color: color, width: lineWidth)
+  }
 }
 
 // MARK: - ReferenceSpan
@@ -123,5 +129,10 @@ public final class ReferenceSpan: Artist, Equatable {
       area.context.rect(from: area.point(xMin, y.min), to: area.point(xMax, y.max))
     }
     area.context.fillPath()
+  }
+
+  /// Draws a box in the color of the band.
+  public func drawLegendKey(in rect: CGRect, of area: DrawingArea) {
+    area.context.drawLegendBox(in: rect, color: color.withAlpha(1))
   }
 }

@@ -50,7 +50,8 @@ import Foundation
 /// ```
 public protocol Artist: AnyObject {
 
-  /// The name shown in the legend; an artist without one is not listed there.
+  /// The name shown in the legend; an artist without one is not listed there, nor one
+  /// that is kept out by ``showsInLegend``.
   var label: String? { get set }
 
   /// The place in the drawing order: a higher number is drawn over a lower one.
@@ -87,6 +88,13 @@ public protocol Artist: AnyObject {
   /// without a matching ``DrawingContext/restoreState()``.
   func draw(in area: DrawingArea)
 
+  /// Whether the legend lists the artist when it has a label (default: `true`).
+  ///
+  /// An artist that draws no sample in ``drawLegendKey(in:of:)`` is listed with its label
+  /// alone; return `false` to leave it out. ``HeatmapData`` and ``Annotation`` are left
+  /// out, as matplotlib leaves out images and texts.
+  var showsInLegend: Bool { get }
+
   /// Draws the sample shown in front of the label in the legend (default: nothing).
   /// - Parameters:
   ///   - rect: Where to draw the sample, in figure points.
@@ -97,6 +105,7 @@ public protocol Artist: AnyObject {
 extension Artist {
   public var limitValues: (x: [Double], y: [Double]) { ([], []) }
   public var stickyValues: (x: [Double], y: [Double]) { ([], []) }
+  public var showsInLegend: Bool { true }
   public func drawLegendKey(in rect: CGRect, of area: DrawingArea) {}
 }
 

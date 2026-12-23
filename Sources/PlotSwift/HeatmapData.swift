@@ -34,6 +34,8 @@ public final class HeatmapData: Artist {
   public var zorder = Zorder.heatmap
   public var isVisible = true
   public var alpha = 1.0
+  /// `false`: a color map has no sample to show in a legend.
+  public var showsInLegend: Bool { false }
 
   /// Creates a heatmap; see the properties for the meaning of each parameter.
   public init(

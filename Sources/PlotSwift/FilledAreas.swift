@@ -76,9 +76,7 @@ public final class FillBetween: Artist {
 
   /// Draws a box in the color of the area.
   public func drawLegendKey(in rect: CGRect, of area: DrawingArea) {
-    area.context.setFillColor(color.withAlpha(1))
-    area.context.rect(rect)
-    area.context.fillPath()
+    area.context.drawLegendBox(in: rect, color: color.withAlpha(1))
   }
 }
 
@@ -136,5 +134,11 @@ public final class PolygonSeries: Artist {
       area.context.closePath()
       area.context.strokePath()
     }
+  }
+
+  /// Draws a box in the colors of the polygon.
+  public func drawLegendKey(in rect: CGRect, of area: DrawingArea) {
+    area.context.drawLegendBox(
+      in: rect, color: fillColor, edgeColor: edgeColor, edgeWidth: edgeWidth)
   }
 }

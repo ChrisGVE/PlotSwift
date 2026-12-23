@@ -23,8 +23,9 @@ public final class BarSeries: Artist {
   /// Heights (vertical bars) or widths (horizontal bars). Nothing is drawn unless
   /// there are as many as in ``x``.
   public var heights: [Double]
-  /// Width of each bar (vertical) or height of each bar (horizontal).
-  public var width: Double
+  /// Width of each bar (vertical) or height of each bar (horizontal). Setting it makes
+  /// all bars of a histogram that wide, also where its bins differ.
+  public var width: Double { didSet { individualWidths = nil } }
   /// Baseline offset for each bar; enables stacking.
   public var bottom: [Double]
   /// Fill color of the bars.
@@ -107,14 +108,6 @@ public final class BarSeries: Artist {
 
   /// Draws a box in the color of the bars.
   public func drawLegendKey(in rect: CGRect, of area: DrawingArea) {
-    area.context.setFillColor(color)
-    area.context.rect(rect)
-    if edgeWidth > 0 {
-      area.context.setStrokeColor(edgeColor)
-      area.context.setStrokeWidth(edgeWidth)
-      area.context.fillAndStrokePath()
-    } else {
-      area.context.fillPath()
-    }
+    area.context.drawLegendBox(in: rect, color: color, edgeColor: edgeColor, edgeWidth: edgeWidth)
   }
 }

@@ -32,6 +32,8 @@ public final class Annotation: Artist, Equatable {
   public var zorder = Zorder.annotation
   public var isVisible = true
   public var alpha = 1.0
+  /// `false`: a text has no sample to show in a legend.
+  public var showsInLegend: Bool { false }
 
   /// Creates an annotation; see the properties for the meaning of each parameter.
   public init(

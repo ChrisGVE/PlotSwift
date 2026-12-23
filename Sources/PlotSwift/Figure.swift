@@ -158,7 +158,7 @@ public final class Figure {
       context: ctx, limits: AxisLimits(xRange: whole, yRange: whole),
       rect: CGRect(origin: .zero, size: size), style: style)
     area.draw(
-      artists, around: [(Zorder.axes, { self.axesList.forEach { $0.render(to: ctx) } })])
+      artists.leaves, around: [(Zorder.axes, { self.axesList.forEach { $0.render(to: ctx) } })])
     return ctx
   }
 

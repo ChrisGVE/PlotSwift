@@ -93,7 +93,8 @@ public final class ArtistGroup: Artist {
   /// Draws the parts in their order. On an axes each part is drawn at its own place
   /// between the other artists instead.
   public func draw(in area: DrawingArea) {
-    area.draw(parts)
+    area.draw(
+      leaves(inside: Leaf(artist: self, outermost: self, item: nil, isVisible: true, alpha: 1)))
   }
 
   // MARK: Leaves

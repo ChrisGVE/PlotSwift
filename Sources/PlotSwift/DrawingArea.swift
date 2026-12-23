@@ -96,17 +96,17 @@ extension DrawingArea {
   /// Something the axes or the figure itself draws, with its place in the order.
   typealias FixedPart = (zorder: Double, draw: () -> Void)
 
-  /// Draws the visible ones of `artists` from the lowest `zorder` to the highest, and
-  /// in the given order where it is equal. Each part of a group has its own place.
+  /// Draws the visible ones of `leaves` from the lowest `zorder` to the highest, and in
+  /// the given order where it is equal. Each part of a group has its own place.
   /// - Parameter fixed: Drawn between them, in this order; an artist with the same
   ///   `zorder` as a fixed part is drawn before it.
-  func draw(_ artists: [any Artist], around fixed: [FixedPart] = []) {
+  func draw(_ leaves: [Leaf], around fixed: [FixedPart] = []) {
     var waiting = fixed[...]
     // The sort of the standard library is stable.
-    let leaves = artists.leaves.filter(\.isVisible)
+    let ordered = leaves.filter(\.isVisible)
       .map { (leaf: $0, zorder: $0.artist.zorder) }
       .sorted { $0.zorder < $1.zorder }
-    for (leaf, zorder) in leaves {
+    for (leaf, zorder) in ordered {
       while let next = waiting.first, next.zorder < zorder {
         next.draw()
         waiting.removeFirst()
@@ -118,14 +118,14 @@ extension DrawingArea {
     waiting.forEach { $0.draw() }
   }
 
-  /// Runs `body` with an opacity, and ends with it every state that it sets.
+  /// Runs `body` with an opacity, and ends every state that it sets or leaves open.
   func isolated(alpha: Double, _ body: (DrawingArea) -> Void) {
     var area = self
     area.opacity *= min(max(alpha, 0), 1)
-    context.saveState()
-    if area.opacity != 1 { context.setAlpha(area.opacity) }
-    body(area)
-    context.restoreState()
+    context.isolateState {
+      if area.opacity != 1 { context.setAlpha(area.opacity) }
+      body(area)
+    }
   }
 }
 

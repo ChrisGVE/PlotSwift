@@ -41,7 +41,7 @@ extension Axes {
 
     if !asTwin { renderBackground(context, rect: rect) }
     area.draw(
-      artists,
+      artists.leaves,
       around: [
         (Zorder.grid, { if self.showGrid { self.renderGrid(area, xTicks: xTicks, yTicks: yTicks) } }),
         (Zorder.frame, {

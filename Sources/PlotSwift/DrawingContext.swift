@@ -60,8 +60,12 @@ public final class DrawingContext {
   /// The artist that is drawing now, if any.
   var openPart: DrawnPart?
 
-  /// Transform stack for nested coordinate systems.
+  /// The transform of every saved state, and the current one last. A pushed transform
+  /// and a saved state are ended in the reverse order of their start, by either of
+  /// ``popTransform()`` and ``restoreState()``, as in Core Graphics.
   private var transformStack: [CGAffineTransform] = [.identity]
+  /// How many entries of the stack ``isolateState(_:)`` keeps from being ended.
+  private var protectedDepth = 0
 
   /// The current transformation matrix (top of the transform stack).
   public var currentTransform: CGAffineTransform {
@@ -259,10 +263,7 @@ public final class DrawingContext {
   }
 
   public func popTransform() {
-    if transformStack.count > 1 {
-      transformStack.removeLast()
-    }
-    commands.append(.popTransform)
+    endState(with: .popTransform)
   }
 
   public func translate(_ tx: Double, _ ty: Double) {
@@ -316,11 +317,30 @@ public final class DrawingContext {
   // MARK: - State Management
 
   public func saveState() {
+    transformStack.append(currentTransform)
     commands.append(.saveState)
   }
 
   public func restoreState() {
-    commands.append(.restoreState)
+    endState(with: .restoreState)
+  }
+
+  private func endState(with command: DrawingCommand) {
+    guard transformStack.count > protectedDepth else { return }
+    if transformStack.count > 1 { transformStack.removeLast() }
+    commands.append(command)
+  }
+
+  /// Runs `body`, and ends every state that it leaves open. It cannot end one that was
+  /// open before: a call without a counterpart in `body` does nothing.
+  func isolateState(_ body: () -> Void) {
+    saveState()
+    let outerDepth = protectedDepth
+    protectedDepth = transformStack.count
+    body()
+    while transformStack.count > protectedDepth { restoreState() }
+    protectedDepth = outerDepth
+    restoreState()
   }
 
   // MARK: - Clipping

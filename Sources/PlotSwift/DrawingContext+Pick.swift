@@ -31,7 +31,7 @@ public struct PickResult {
 struct DrawnPart {
   let artist: any Artist
   /// The item that all of it shows, when a group names one.
-  let item: Int?
+  var item: Int?
   var commands: Range<Int>
   /// The commands that show one item each; an inner range comes before the outer one.
   var items: [(commands: Range<Int>, index: Int)] = []
@@ -55,14 +55,24 @@ extension DrawingContext {
 
   /// Notes that the commands which `draw` adds belong to `artist`.
   func note(_ artist: any Artist, item: Int?, _ draw: () -> Void) {
-    // What an artist draws by way of another one belongs to the first.
-    guard openPart == nil else { return draw() }
+    guard openPart == nil else { return noteInside(item, draw) }
     openPart = DrawnPart(artist: artist, item: item, commands: commandCount..<commandCount)
     draw()
     guard var part = openPart else { return }
     part.commands = part.commands.lowerBound..<commandCount
     drawnParts.append(part)
     openPart = nil
+  }
+
+  /// Notes what an artist draws by way of another one, such as a group of its own: it
+  /// belongs to the first, and shows the item of the second.
+  private func noteInside(_ item: Int?, _ draw: () -> Void) {
+    guard let item, openPart?.item == nil else { return draw() }
+    let start = commandCount
+    openPart?.item = item
+    draw()
+    openPart?.item = nil
+    openPart?.items.append((start..<commandCount, item))
   }
 
   /// Notes that the commands which `draw` adds show the data item `index`.
@@ -132,15 +142,21 @@ private struct PickSearch {
   }
 
   private struct GraphicsState {
-    var transform = CGAffineTransform.identity
+    /// From the coordinates in which commands are given to figure points.
+    private(set) var transform = CGAffineTransform.identity
+    /// The searched point in the coordinates in which commands are given.
+    private(set) var localPoint: CGPoint
     var strokeWidth = 1.0
     /// Whether the point lies outside the clip.
     var isClippedAway = false
 
-    /// The stroke width in figure points.
-    var drawnStrokeWidth: Double { strokeWidth * scale }
-    var scale: Double {
-      Double(abs(transform.a * transform.d - transform.b * transform.c)).squareRoot()
+    init(point: CGPoint) { localPoint = point }
+
+    mutating func concatenate(_ inner: CGAffineTransform) {
+      transform = inner.concatenating(transform)
+      localPoint = localPoint.applying(inner.inverted())
+      // Nothing is drawn where a transform leaves no area.
+      if inner.a * inner.d == inner.b * inner.c { isClippedAway = true }
     }
   }
 
@@ -151,7 +167,7 @@ private struct PickSearch {
   let radius: Double
   private(set) var best: (hit: Hit, part: DrawnPart, command: Int)?
 
-  private var state = GraphicsState()
+  private var state: GraphicsState
   private var savedStates: [GraphicsState] = []
   /// The path waiting for a stroke or fill command, in figure points.
   private var path = CGMutablePath()
@@ -161,6 +177,7 @@ private struct PickSearch {
   init(point: CGPoint, radius: Double) {
     self.point = point
     self.radius = radius
+    state = GraphicsState(point: point)
   }
 
   // MARK: State
@@ -171,20 +188,17 @@ private struct PickSearch {
     case .setStrokeWidth(let width): state.strokeWidth = width
     case .pushTransform(let transform):
       savedStates.append(state)
-      state.transform = transform.concatenating(state.transform)
+      state.concatenate(transform)
     case .saveState: savedStates.append(state)
     case .popTransform, .restoreState:
       if let saved = savedStates.popLast() { state = saved }
     case .clipRect(let x, let y, let width, let height):
       let clip = CGRect(x: x, y: y, width: width, height: height)
-      if !clip.contains(localPoint) { state.isClippedAway = true }
+      if !clip.contains(state.localPoint) { state.isClippedAway = true }
     case .resetClip: state.isClippedAway = false
     default: break
     }
   }
-
-  /// The searched point in the coordinates in which commands are given now.
-  private var localPoint: CGPoint { point.applying(state.transform.inverted()) }
 
   mutating func startPart() {
     path = CGMutablePath()
@@ -213,7 +227,7 @@ private struct PickSearch {
       // The bounds are relative to the position, with y growing upwards.
       let rect = CGRect(
         x: x + bounds.minX, y: y - bounds.maxY, width: bounds.width, height: bounds.height)
-      hit = rect.contains(localPoint) ? .area : nil
+      hit = rect.contains(state.localPoint) ? .area : nil
     default:
       follow(command)
       extendPath(by: command)
@@ -248,49 +262,56 @@ private struct PickSearch {
   }
 
   private func hitOfMarker(_ style: MarkerStyle, at centre: CGPoint, size: Double) -> Hit? {
-    // Most markers are far away; test the distance before making a path.
-    let distance = distance(centre.applying(state.transform), point)
-    let corner = size / 2 * 2.0.squareRoot() * state.scale
-    guard distance <= corner + max(radius, strokeReach) else { return nil }
-    var transform = state.transform
-    guard let shape = style.path(at: centre, size: size).copy(using: &transform) else {
-      return nil
-    }
+    // Most markers are far away; test their bounds before making a path.
+    let square = CGRect(
+      x: centre.x - size / 2, y: centre.y - size / 2, width: size, height: size)
+    guard
+      square.isWithin(strokeReach, of: state.localPoint)
+        || square.applying(state.transform).isWithin(radius, of: point)
+    else { return nil }
+    let shape = style.path(at: centre, size: size)
     let mode = style.drawingMode
-    if mode != .stroke && shape.contains(point) || mode != .fill && isOnStroke(of: shape) {
+    if mode != .stroke && shape.contains(state.localPoint)
+      || mode != .fill && isOnLocalStroke(of: shape)
+    {
       return .exact
     }
-    return isNear(shape) ? .near(centre: distance) : nil
+    var transform = state.transform
+    guard let drawn = shape.copy(using: &transform), isNear(drawn) else { return nil }
+    return .near(centre: distance(centre.applying(transform), point))
   }
 
   // MARK: Strokes
 
   /// How far a stroke can reach from its path, at a sharp corner.
-  private var strokeReach: Double { state.drawnStrokeWidth / 2 * Self.miterLimit }
+  private var strokeReach: Double { state.strokeWidth / 2 * Self.miterLimit }
 
-  /// Whether the point is on the line drawn along `path`. The gaps of a dashed line
-  /// count as well.
+  /// Whether the point is on the line drawn along `path`.
   private func isOnStroke(of path: CGPath) -> Bool {
-    let width = state.drawnStrokeWidth
-    guard width > 0, isWithin(strokeReach, of: path) else { return false }
+    if state.transform.isIdentity { return isOnLocalStroke(of: path) }
+    var toLocal = state.transform.inverted()
+    return path.copy(using: &toLocal).map(isOnLocalStroke) ?? false
+  }
+
+  /// Whether the point is on the line drawn along `path`, which is in the coordinates
+  /// in which commands are given: a transform changes the shape of the pen as well. The
+  /// gaps of a dashed line count as part of it.
+  private func isOnLocalStroke(of path: CGPath) -> Bool {
+    guard state.strokeWidth > 0, path.boundingBox.isWithin(strokeReach, of: state.localPoint)
+    else { return false }
     return path.copy(
-      strokingWithWidth: width, lineCap: .butt, lineJoin: .miter,
+      strokingWithWidth: state.strokeWidth, lineCap: .butt, lineJoin: .miter,
       miterLimit: Self.miterLimit
-    ).contains(point)
+    ).contains(state.localPoint)
   }
 
   /// Whether the point is within the radius of `path`.
   private func isNear(_ path: CGPath) -> Bool {
-    guard radius > 0, isWithin(radius, of: path) else { return false }
+    guard radius > 0, path.boundingBox.isWithin(radius, of: point) else { return false }
     return path.copy(
       strokingWithWidth: 2 * radius, lineCap: .round, lineJoin: .round,
       miterLimit: Self.miterLimit
     ).contains(point)
-  }
-
-  /// A quick test that saves outlining a path which is far away.
-  private func isWithin(_ margin: Double, of path: CGPath) -> Bool {
-    path.boundingBox.insetBy(dx: -margin, dy: -margin).contains(point)
   }
 
   // MARK: Paths
@@ -322,5 +343,13 @@ private struct PickSearch {
         clockwise: clockwise, transform: transform)
     default: break
     }
+  }
+}
+
+extension CGRect {
+  /// Whether `point` is inside, or at most `margin` outside: a quick test that saves
+  /// outlining a path which is far away.
+  fileprivate func isWithin(_ margin: Double, of point: CGPoint) -> Bool {
+    insetBy(dx: -margin, dy: -margin).contains(point)
   }
 }

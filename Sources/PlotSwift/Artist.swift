@@ -83,7 +83,8 @@ public protocol Artist: AnyObject {
 
   /// Draws the artist.
   ///
-  /// Colors, line settings, transforms and clips set here end with the call.
+  /// Colors, line settings, transforms and clips set here end with the call, also
+  /// without a matching ``DrawingContext/restoreState()``.
   func draw(in area: DrawingArea)
 
   /// Draws the sample shown in front of the label in the legend (default: nothing).

@@ -52,19 +52,22 @@ extension Axes {
 extension AxisScale {
 
   /// The range to display for `values`, or for `explicit` when given.
-  /// - Parameter sticky: Values that the range for `values` does not go beyond.
+  /// - Parameters:
+  ///   - values: Computed only when there is no explicit range to replace them, because
+  ///     an image has very many.
+  ///   - sticky: Values that the range for `values` does not go beyond.
   func displayRange(
-    explicit: DataRange?, values: [Double], sticky: [Double] = []
+    explicit: DataRange?, values: @autoclosure () -> [Double],
+    sticky: @autoclosure () -> [Double] = []
   ) -> DataRange {
     switch self {
     case .linear:
-      let data = DataRange.from(values)
-      let range = (explicit ?? data ?? DataRange(min: 0, max: 1))
-        .expanded(by: 0.05).niceExpanded().range
+      let data = explicit ?? DataRange.from(values())
+      let range = (data ?? DataRange(min: 0, max: 1)).expanded(by: 0.05).niceExpanded().range
       guard explicit == nil, let data else { return range }
-      return range.stopped(at: sticky, around: data)
+      return range.stopped(at: sticky(), around: data)
     case .log:
-      return Self.logRange(explicit: explicit, values: values, sticky: sticky)
+      return Self.logRange(explicit: explicit, values: values(), sticky: sticky())
     }
   }
 
@@ -101,7 +104,7 @@ extension AxisScale {
     }
     // Stay within what a Double can represent.
     return DataRange(min: pow(10, max(low, -307)), max: pow(10, min(high, 308)))
-      .stopped(at: sticky.filter { $0 > 0 }, around: DataRange(min: smallest, max: largest))
+      .stopped(at: sticky, around: DataRange(min: smallest, max: largest))
   }
 }
 

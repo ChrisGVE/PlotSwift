@@ -170,7 +170,9 @@ extension Axes {
   ) {
     guard !data.isEmpty else { return }
     let flat = data.flatMap { $0 }.filter { $0.isFinite }
-    guard let vmin = flat.min(), let vmax = flat.max() else { return }
+    // Data without any value still show their grid, with every cell empty.
+    let vmin = flat.min() ?? 0
+    let vmax = flat.max() ?? 1
     let entry = HeatmapData(
       values: data, palette: palette,
       annotate: annotate, fmt: fmt,

@@ -4,6 +4,9 @@
 //
 //  Tests for PlotSwift types
 //
+//  Copyright (c) 2026 Christian C. Berclaz. All rights reserved.
+//  Licensed under the Apache License 2.0.
+//
 
 import XCTest
 import CoreGraphics

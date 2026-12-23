@@ -4,6 +4,9 @@
 //
 //  Tests for bar chart and histogram extensions on Axes.
 //
+//  Copyright (c) 2026 Christian C. Berclaz. All rights reserved.
+//  Licensed under the Apache License 2.0.
+//
 
 import XCTest
 

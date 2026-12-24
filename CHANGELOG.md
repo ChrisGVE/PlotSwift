@@ -75,6 +75,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `DrawingContext.currentTransform` follows `restoreState()` as well as
+  `popTransform()`, as the exports do.
 - Bounds account for stroke width and translation.
 - The light font weight is applied when rendering text.
 - Histogram bins of unequal width are drawn from edge to edge.

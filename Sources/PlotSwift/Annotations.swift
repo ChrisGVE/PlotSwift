@@ -31,6 +31,8 @@ public final class Annotation: Artist, Equatable {
   public var label: String?
   public var zorder = Zorder.annotation
   public var isVisible = true
+  /// `false`: a text can stand beside the plot, as in matplotlib.
+  public var clipsToAxes = false
   public var alpha = 1.0
   /// `false`: a text has no sample to show in a legend.
   public var showsInLegend: Bool { false }

@@ -191,6 +191,14 @@ ax.autoscale()                // automatic again
 Bars stand on the edge of the plot and images fill it, because they name values that the
 margin does not go beyond. Set ``Axes/useStickyEdges`` to `false` to ignore those.
 
+What lies outside the limits is cut off at the edges of the plot, except for annotations.
+Set ``Artist/clipsToAxes`` of an artist to change that:
+
+```swift
+let line = ax.plot(x, y)
+line.clipsToAxes = false
+```
+
 ``Axes/viewLimits`` reads the limits in use. A call that cannot use an argument, such as a
 limit that is not a finite number, throws a ``PlotError``.
 

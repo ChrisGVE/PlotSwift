@@ -98,23 +98,41 @@ extension DrawingArea {
 
   /// Draws the visible ones of `leaves` from the lowest `zorder` to the highest, and in
   /// the given order where it is equal. Each part of a group has its own place.
-  /// - Parameter fixed: Drawn between them, in this order; an artist with the same
-  ///   `zorder` as a fixed part is drawn before it.
-  func draw(_ leaves: [Leaf], around fixed: [FixedPart] = []) {
+  /// - Parameters:
+  ///   - fixed: Drawn between them, in this order; an artist with the same `zorder` as a
+  ///     fixed part is drawn before it.
+  ///   - clipping: Whether the leaves that want it are cut off at the edges of ``rect``.
+  func draw(_ leaves: [Leaf], around fixed: [FixedPart] = [], clipping: Bool = false) {
     var waiting = fixed[...]
+    // One clip holds for all artists in a row that need it. One for each would slow down
+    // an image, whose cells are artists.
+    var isClipping = false
+    func clip(_ isWanted: Bool) {
+      guard isWanted != isClipping else { return }
+      isClipping = isWanted
+      if isWanted {
+        context.saveState()
+        context.clipRect(rect.minX, rect.minY, rect.width, rect.height)
+      } else {
+        context.restoreState()
+      }
+    }
     // The sort of the standard library is stable.
     let ordered = leaves.filter(\.isVisible)
       .map { (leaf: $0, zorder: $0.artist.zorder) }
       .sorted { $0.zorder < $1.zorder }
     for (leaf, zorder) in ordered {
       while let next = waiting.first, next.zorder < zorder {
+        clip(false)
         next.draw()
         waiting.removeFirst()
       }
+      clip(clipping && leaf.clipsToAxes)
       context.note(leaf.outermost, item: leaf.item) {
         isolated(alpha: leaf.alpha) { leaf.artist.draw(in: $0) }
       }
     }
+    clip(false)
     waiting.forEach { $0.draw() }
   }
 

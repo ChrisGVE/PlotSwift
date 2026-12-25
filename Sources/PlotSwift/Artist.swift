@@ -82,6 +82,13 @@ public protocol Artist: AnyObject {
   /// data or beyond it. Limits that were set ignore them.
   var stickyValues: (x: [Double], y: [Double]) { get }
 
+  /// Whether an axes shows only the part of the artist that lies inside the plot, between
+  /// the limits (default: `true`). An artist of a figure is never cut off.
+  ///
+  /// The kinds of PlotSwift can be told, as with `set_clip_on` in matplotlib. For
+  /// ``Annotation`` it is `false` at first, so that a text can stand beside the plot.
+  var clipsToAxes: Bool { get }
+
   /// Draws the artist.
   ///
   /// Colors, line settings, transforms and clips set here end with the call, also
@@ -106,6 +113,7 @@ public protocol Artist: AnyObject {
 extension Artist {
   public var limitValues: (x: [Double], y: [Double]) { ([], []) }
   public var stickyValues: (x: [Double], y: [Double]) { ([], []) }
+  public var clipsToAxes: Bool { true }
   public var showsInLegend: Bool { true }
   public func drawLegendKey(in rect: CGRect, of area: DrawingArea) {}
 }

@@ -55,7 +55,8 @@ extension Axes {
           if !asTwin { self.renderTitleAndXLabel(context, rect: rect) }
           self.renderYLabel(context, rect: rect, onRight: asTwin)
         }),
-      ])
+      ],
+      clipping: true)
     if showLegend { renderLegend(in: area) }
   }
 

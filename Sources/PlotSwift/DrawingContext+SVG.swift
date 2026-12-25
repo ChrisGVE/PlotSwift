@@ -56,7 +56,13 @@ private struct SVGWriter {
   private var body = ""
   private var state = GraphicsState()
   private var savedStates: [GraphicsState] = []
-  private var clipCount = 0
+
+  /// The clip paths, one on each line, in front of everything that uses them.
+  private var definitions = ""
+  /// The id of each clip path by its content, so that equal clips share one.
+  private var clipIDs: [String: String] = [:]
+  /// The clip of the group that the last element is in, if any. The group is still open.
+  private var groupClipID: String?
 
   /// Path data waiting for a stroke or fill command.
   private var path = ""
@@ -66,7 +72,8 @@ private struct SVGWriter {
   // MARK: Document
 
   /// Returns the complete SVG document.
-  func document(size: CGSize) -> String {
+  mutating func document(size: CGSize) -> String {
+    closeGroup()
     let width = Int(size.width)
     let height = Int(size.height)
     // CoreGraphics never draws a path that was not stroked or filled. Keep such a
@@ -78,7 +85,7 @@ private struct SVGWriter {
       <svg width="\(width)" height="\(height)" viewBox="0 0 \(width) \(height)" \
       xmlns="http://www.w3.org/2000/svg">
       <rect width="100%" height="100%" fill="white"/>
-      \(body)\(unpainted)</svg>
+      \(definitions)\(body)\(unpainted)</svg>
       """
   }
 
@@ -171,24 +178,37 @@ private struct SVGWriter {
 
   /// Adds an element to the document, inside the current clip.
   private mutating func emit(_ element: String) {
-    // The clip goes on a group, so that the element's own transform does not move it.
-    if let id = state.clipID {
-      body += "<g clip-path=\"url(#\(id))\">\(element)</g>\n"
-    } else {
-      body += element + "\n"
+    // The clip goes on a group, so that the element's own transform does not move it. One
+    // group holds all elements in a row with the same clip.
+    if state.clipID != groupClipID {
+      closeGroup()
+      if let id = state.clipID { body += "<g clip-path=\"url(#\(id))\">" }
+      groupClipID = state.clipID
     }
+    body += element
+    body += "\n"
+  }
+
+  /// Ends the group of a clip, on the line of its last element.
+  private mutating func closeGroup() {
+    guard groupClipID != nil else { return }
+    body.removeLast()
+    body += "</g>\n"
+    groupClipID = nil
   }
 
   /// Narrows the current clip to its intersection with a rectangle.
   private mutating func clip(x: Double, y: Double, width: Double, height: Double) {
-    clipCount += 1
-    let id = "clip\(clipCount)"
     let outer = state.clipID.map { " clip-path=\"url(#\($0))\"" } ?? ""
-    body +=
-      "<defs><clipPath id=\"\(id)\"\(outer)>"
-      + "<rect x=\"\(x)\" y=\"\(y)\" width=\"\(width)\" height=\"\(height)\"\(state.transformAttribute)/>"
-      + "</clipPath></defs>\n"
-    state.clipID = id
+    let content =
+      "\(outer)><rect x=\"\(x)\" y=\"\(y)\" width=\"\(width)\" height=\"\(height)\""
+      + "\(state.transformAttribute)/>"
+    if clipIDs[content] == nil {
+      let id = "clip\(clipIDs.count + 1)"
+      clipIDs[content] = id
+      definitions += "<defs><clipPath id=\"\(id)\"\(content)</clipPath></defs>\n"
+    }
+    state.clipID = clipIDs[content]
   }
 
   private mutating func writeText(_ string: String, x: Double, y: Double, style: TextStyle) {

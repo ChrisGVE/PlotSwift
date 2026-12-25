@@ -33,6 +33,7 @@ public final class FillBetween: Artist {
   public var label: String?
   public var zorder = Zorder.fill
   public var isVisible = true
+  public var clipsToAxes = true
   /// Fill opacity.
   public var alpha: Double
 
@@ -101,6 +102,7 @@ public final class PolygonSeries: Artist {
   public var label: String?
   public var zorder = Zorder.polygon
   public var isVisible = true
+  public var clipsToAxes = true
   /// Opacity of the fill and the edge. Give ``fillColor`` an opacity to make only the
   /// fill transparent.
   public var alpha: Double

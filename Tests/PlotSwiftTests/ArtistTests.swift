@@ -164,7 +164,11 @@ struct OutsideArtistTests {
     axes.addArtist(Careless())
     let after = figure.renderToSVG()
     #expect(!after.contains("0.123") && !after.contains("dasharray"))
-    #expect(after.components(separatedBy: "clip-path").count == 1)
+    // Its clip is defined, and nothing else changes.
+    func drawn(_ svg: String) -> [String] {
+      svg.components(separatedBy: "\n").filter { !$0.contains("<defs>") }
+    }
+    #expect(drawn(after) == drawn(before))
     #expect(before.components(separatedBy: "\n").allSatisfy(after.contains))
   }
 }

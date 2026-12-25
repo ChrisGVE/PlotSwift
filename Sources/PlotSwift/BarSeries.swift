@@ -45,6 +45,7 @@ public final class BarSeries: Artist {
   public var label: String?
   public var zorder = Zorder.bar
   public var isVisible = true
+  public var clipsToAxes = true
   public var alpha = 1.0
   /// `true`, but for the cells of ``Axes/imshow(_:palette:vmin:vmax:interpolation:)`` and
   /// ``Axes/pcolormesh(x:y:_:palette:vmin:vmax:)``, which are no bars to the reader.

@@ -53,6 +53,7 @@ public final class DataSeries: Artist {
   public var label: String?
   public var zorder = Zorder.series
   public var isVisible = true
+  public var clipsToAxes = true
   public var alpha = 1.0
 
   /// Creates a DataSeries with all styling parameters.

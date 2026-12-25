@@ -36,6 +36,7 @@ public final class ReferenceLine: Artist, Equatable {
   public var label: String?
   public var zorder = Zorder.referenceLine
   public var isVisible = true
+  public var clipsToAxes = true
   public var alpha = 1.0
 
   /// Creates a reference line; see the properties for the meaning of each parameter.
@@ -115,6 +116,7 @@ public final class ReferenceSpan: Artist, Equatable {
   public var label: String?
   public var zorder = Zorder.span
   public var isVisible = true
+  public var clipsToAxes = true
   /// Opacity (0.0 to 1.0).
   public var alpha: Double
 

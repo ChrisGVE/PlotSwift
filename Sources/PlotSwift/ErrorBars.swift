@@ -34,6 +34,7 @@ public final class ErrorBarData: Artist {
   public var label: String?
   public var zorder = Zorder.errorBar
   public var isVisible = true
+  public var clipsToAxes = true
   public var alpha = 1.0
 
   /// Creates error bars; see the properties for the meaning of each parameter.

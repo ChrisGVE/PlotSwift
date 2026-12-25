@@ -88,6 +88,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   They are no longer rounded to ticks, nor to powers of ten on a log axis, and an axes
   without data shows 0 to 1. Bars, stacked areas and density curves stand on the edge of
   the plot, and a color mesh, a stream plot and an `ecdfplot` fill it.
+- Artists on an axes are cut off at the edges of the plot, in every export and in `pick`,
+  so that limits inside the data show a part of them. An annotation is not, and
+  `clipsToAxes` changes it for any artist.
 - `imshow` and `heatmap` no longer set the limits. These follow from the image, so limits
   that were set before stay, and artists added later can widen them.
 

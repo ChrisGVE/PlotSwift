@@ -31,6 +31,9 @@ public final class ArtistGroup: Artist {
 
   /// Whether the group is drawn; a part is drawn when it is visible itself as well.
   public var isVisible = true
+  /// Whether the parts are cut off at the edges of the plot; a part is when it says so
+  /// itself as well.
+  public var clipsToAxes = true
   /// Multiplies the opacity of each part.
   public var alpha = 1.0
 
@@ -125,7 +128,8 @@ public final class ArtistGroup: Artist {
     entries.flatMap { part, item in
       Leaf(
         artist: part, outermost: group.outermost, item: group.item ?? item,
-        isVisible: group.isVisible && part.isVisible, alpha: group.alpha * part.alpha
+        isVisible: group.isVisible && part.isVisible, alpha: group.alpha * part.alpha,
+        clipsToAxes: group.clipsToAxes && part.clipsToAxes
       ).opened
     }
   }
@@ -142,6 +146,7 @@ struct Leaf {
   let item: Int?
   let isVisible: Bool
   let alpha: Double
+  let clipsToAxes: Bool
 
   /// The artist, or the leaves of the group that it is.
   fileprivate var opened: [Leaf] {
@@ -154,7 +159,10 @@ extension Array where Element == any Artist {
   /// The artists with all groups opened, in the order they were added.
   var leaves: [Leaf] {
     flatMap {
-      Leaf(artist: $0, outermost: $0, item: nil, isVisible: $0.isVisible, alpha: $0.alpha).opened
+      Leaf(
+        artist: $0, outermost: $0, item: nil, isVisible: $0.isVisible, alpha: $0.alpha,
+        clipsToAxes: $0.clipsToAxes
+      ).opened
     }
   }
 

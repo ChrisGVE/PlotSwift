@@ -33,6 +33,7 @@ public final class HeatmapData: Artist {
   public var label: String?
   public var zorder = Zorder.heatmap
   public var isVisible = true
+  public var clipsToAxes = true
   public var alpha = 1.0
   /// `false`: a color map has no sample to show in a legend.
   public var showsInLegend: Bool { false }

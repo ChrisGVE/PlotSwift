@@ -72,6 +72,9 @@ extension [DrawingCommand] {
 
   /// The commands without the paths that ``DrawingCommand/beginPath`` discards.
   var withoutDiscardedPaths: [DrawingCommand] {
+    // Most drawings have none, and need no copy.
+    guard contains(where: { if case .beginPath = $0 { return true } else { return false } })
+    else { return self }
     var isDiscarded = false
     // From the last command to the first, what becomes of a path is known before its parts.
     let kept = reversed().filter { command in

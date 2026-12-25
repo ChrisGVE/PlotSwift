@@ -46,6 +46,9 @@ public final class BarSeries: Artist {
   public var zorder = Zorder.bar
   public var isVisible = true
   public var alpha = 1.0
+  /// `true`, but for the cells of ``Axes/imshow(_:palette:vmin:vmax:interpolation:)`` and
+  /// ``Axes/pcolormesh(x:y:_:palette:vmin:vmax:)``, which are no bars to the reader.
+  public internal(set) var showsInLegend = true
 
   /// Creates bars; see the properties for the meaning of each parameter.
   public init(

@@ -92,8 +92,8 @@ public protocol Artist: AnyObject {
   /// Whether the legend lists the artist when it has a label (default: `true`).
   ///
   /// An artist that draws no sample in ``drawLegendKey(in:of:)`` is listed with its label
-  /// alone; return `false` to leave it out. ``HeatmapData`` and ``Annotation`` are left
-  /// out, as matplotlib leaves out images and texts.
+  /// alone; return `false` to leave it out. ``HeatmapData``, images, color meshes and
+  /// ``Annotation`` are left out, as in matplotlib.
   var showsInLegend: Bool { get }
 
   /// Draws the sample shown in front of the label in the legend (default: nothing).

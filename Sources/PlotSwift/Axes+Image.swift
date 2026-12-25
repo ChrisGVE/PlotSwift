@@ -108,6 +108,8 @@ extension Axes {
     let cell = BarSeries(
       x: [x + width / 2], heights: [height], width: width,
       bottom: [y], color: color, edgeColor: color, edgeWidth: 0, label: nil)
+    // The legend of matplotlib has no sample for an image or a QuadMesh either.
+    cell.showsInLegend = false
     addArtist(cell, item: item)
   }
 }

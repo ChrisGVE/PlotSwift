@@ -90,6 +90,9 @@ public final class ArtistGroup: Artist {
     return (values.flatMap(\.x), values.flatMap(\.y))
   }
 
+  /// Whether the legend lists any of the parts that have a label.
+  public var showsInLegend: Bool { parts.contains(where: \.showsInLegend) }
+
   /// Draws the parts in their order, with the visibility and the opacity of the group.
   ///
   /// This is for an artist that owns the group. An axes or a figure opens the groups on

@@ -139,7 +139,8 @@ ax.legend(position: .bottomLeft)
 ``LegendPosition`` options: `.topRight`, `.topLeft`, `.bottomRight`, `.bottomLeft`.
 
 What has no `label` parameter, such as a reference line, is listed once its label is
-set: `ax.axhline(y: 0.5).label = "limit"`. Heatmaps and annotations are never listed.
+set: `ax.axhline(y: 0.5).label = "limit"`. Heatmaps, images, color meshes and annotations
+are never listed.
 
 Lines and markers are listed first, then bars and histograms, then filled areas.
 

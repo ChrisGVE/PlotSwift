@@ -94,6 +94,9 @@ public protocol Artist: AnyObject {
   /// Colors, line settings, transforms and clips set here end with the call, also
   /// without a matching ``DrawingContext/restoreState()``. So does a path that was not
   /// painted.
+  ///
+  /// An artist can draw others, by an ``ArtistGroup``. That ends a path which it has begun
+  /// itself and not painted yet, so paint it before.
   func draw(in area: DrawingArea)
 
   /// Whether the legend lists the artist when it has a label (default: `true`).

@@ -114,7 +114,10 @@ public final class ArtistGroup: Artist {
   /// Whether the legend lists any of the parts that have a label.
   public var showsInLegend: Bool { parts.contains { $0.label != nil && $0.showsInLegend } }
 
-  /// Draws the parts in their order, with the visibility and the opacity of the group.
+  /// Draws the parts by their `zorder`, and in the order they were added where it is equal,
+  /// with the visibility and the opacity of the group.
+  ///
+  /// This ends a path that the caller has not painted yet; paint it before.
   ///
   /// This is for an artist that owns the group. An axes or a figure opens the groups on
   /// its list instead, and draws each part at its own place between the other artists.

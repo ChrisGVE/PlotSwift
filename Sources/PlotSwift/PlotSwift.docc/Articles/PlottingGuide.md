@@ -145,7 +145,9 @@ are never listed.
 The list goes from front to back: the artist with the highest `zorder` comes first, and
 artists with the same one follow in the order they were added. As long as no `zorder` is
 changed, reference lines are listed first, then lines and markers, bars and histograms,
-filled areas, and shaded bands.
+filled areas, and shaded bands. In a plot made of several parts, the `zorder` of the part
+that has the label counts: `boxplot` is listed among the bars, because its boxes are drawn
+as bars, and `violinplot` after them, among the filled shapes.
 
 ## Colorbar
 

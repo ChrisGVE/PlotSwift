@@ -362,7 +362,8 @@ public final class DrawingContext {
     protectedDepth = transformStack.count
     body()
     discardUnpaintedPath()
-    while transformStack.count > protectedDepth { restoreState() }
+    // Counted once: a loop until the depth is right would never end if it was wrong.
+    for _ in 0..<max(transformStack.count - protectedDepth, 0) { restoreState() }
     protectedDepth = outerDepth
     restoreState()
   }

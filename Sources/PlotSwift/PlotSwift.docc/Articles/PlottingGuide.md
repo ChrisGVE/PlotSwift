@@ -142,7 +142,10 @@ What has no `label` parameter, such as a reference line, is listed once its labe
 set: `ax.axhline(y: 0.5).label = "limit"`. Heatmaps, images, color meshes and annotations
 are never listed.
 
-Lines and markers are listed first, then bars and histograms, then filled areas.
+The list goes from front to back: the artist with the highest `zorder` comes first, and
+artists with the same one follow in the order they were added. As long as no `zorder` is
+changed, reference lines are listed first, then lines and markers, bars and histograms,
+filled areas, and shaded bands.
 
 ## Colorbar
 

@@ -53,8 +53,9 @@ extension AxisScale {
 
   /// The range to display for `values`, or for `explicit` when given.
   /// - Parameters:
-  ///   - values: Computed only when there is no explicit range to replace them, because
-  ///     an image has very many.
+  ///   - values: On a linear axis they are computed only when there is no explicit range,
+  ///     because an image has very many. A log axis always computes them, for the parts of
+  ///     an explicit range that it cannot show.
   ///   - sticky: Values that the range for `values` does not go beyond.
   func displayRange(
     explicit: DataRange?, values: @autoclosure () -> [Double],

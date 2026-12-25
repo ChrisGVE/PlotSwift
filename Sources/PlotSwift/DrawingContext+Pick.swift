@@ -149,14 +149,19 @@ private struct PickSearch {
     var strokeWidth = 1.0
     /// Whether the point lies outside the clip.
     var isClippedAway = false
+    /// Whether a transform leaves no area to draw on. Removing the clip changes nothing
+    /// about it.
+    private var isFlat = false
+
+    /// Whether nothing that is drawn in this state shows at the point.
+    var hidesPoint: Bool { isClippedAway || isFlat }
 
     init(point: CGPoint) { localPoint = point }
 
     mutating func concatenate(_ inner: CGAffineTransform) {
       transform = inner.concatenating(transform)
       localPoint = localPoint.applying(inner.inverted())
-      // Nothing is drawn where a transform leaves no area.
-      if inner.a * inner.d == inner.b * inner.c { isClippedAway = true }
+      if inner.a * inner.d == inner.b * inner.c { isFlat = true }
     }
   }
 
@@ -233,7 +238,7 @@ private struct PickSearch {
       extendPath(by: command)
       return
     }
-    if let hit, !state.isClippedAway { consider(hit, of: part, command: index) }
+    if let hit, !state.hidesPoint { consider(hit, of: part, command: index) }
   }
 
   /// Keeps a hit unless an earlier one is better: a mark that is only close does not
@@ -248,7 +253,7 @@ private struct PickSearch {
 
   /// Runs a test on the waiting path, and starts a new one.
   private mutating func takePath(_ test: (PickSearch, CGPath) -> Hit?) -> Hit? {
-    let hit = state.isClippedAway ? nil : test(self, path)
+    let hit = state.hidesPoint ? nil : test(self, path)
     path = CGMutablePath()
     filled = nil
     return hit

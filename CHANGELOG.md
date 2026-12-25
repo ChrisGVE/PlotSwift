@@ -90,7 +90,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `DataSeries`, `BarSeries`, `FillBetween`, `PolygonSeries`, `HeatmapData`,
   `ReferenceLine`, `ReferenceSpan` and `Annotation` are classes with properties that can
   be set, no longer `Sendable` values.
-
 - Automatic limits are those of matplotlib: the data with a margin of 5% on each side.
   They are no longer rounded to ticks, nor to powers of ten on a log axis, and an axes
   without data shows 0 to 1. Bars, stacked areas and density curves stand on the edge of

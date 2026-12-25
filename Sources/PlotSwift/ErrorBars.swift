@@ -51,6 +51,23 @@ public final class ErrorBarData: Artist {
     self.capsize = capsize
   }
 
+  /// Both ends of each bar. The caps have a length in points and do not count.
+  public var limitValues: (x: [Double], y: [Double]) {
+    var values: (x: [Double], y: [Double]) = ([], [])
+    guard x.count == y.count else { return values }
+    for i in x.indices {
+      if let (lower, upper) = yerr?.resolve(at: i) {
+        values.x.append(x[i])
+        values.y += [y[i] - lower, y[i] + upper]
+      }
+      if let (lower, upper) = xerr?.resolve(at: i) {
+        values.x += [x[i] - lower, x[i] + upper]
+        values.y.append(y[i])
+      }
+    }
+    return values
+  }
+
   public func draw(in area: DrawingArea) {
     guard x.count == y.count else { return }
     area.context.setStrokeColor(color)

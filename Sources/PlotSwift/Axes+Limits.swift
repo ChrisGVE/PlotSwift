@@ -32,8 +32,6 @@ extension Axes {
   /// The limits in use on both axes. Those of x cover the data of every axes that shares
   /// this x-axis.
   internal func effectiveLimits() -> AxisLimits {
-    // Error bars, violins, reference lines and spans, heatmaps and annotations name no
-    // limit values yet (PLOT-9), so the automatic limits do not cover them.
     let owner = twinParent ?? self
     let sharingX = ([owner] + owner.twins).flatMap(\.artists)
     return AxisLimits(

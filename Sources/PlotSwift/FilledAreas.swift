@@ -58,6 +58,9 @@ public final class FillBetween: Artist {
   }
 
   public var limitValues: (x: [Double], y: [Double]) { (x, y1 + (y2 ?? [0])) }
+  /// None, but for the lowest area of ``Axes/stackplot(_:_:colors:labels:)`` and that
+  /// under a curve of ``Axes/kdeplot(_:bandwidth:color:fill:alpha:label:)``: zero.
+  public internal(set) var stickyValues: (x: [Double], y: [Double]) = ([], [])
 
   public func draw(in area: DrawingArea) {
     let lower = y2 ?? Array(repeating: 0, count: x.count)
@@ -118,6 +121,9 @@ public final class PolygonSeries: Artist {
     self.edgeColor = edgeColor
     self.edgeWidth = edgeWidth
   }
+
+  /// The corners.
+  public var limitValues: (x: [Double], y: [Double]) { (xs, ys) }
 
   public func draw(in area: DrawingArea) {
     guard xs.count >= 3, xs.count == ys.count else { return }

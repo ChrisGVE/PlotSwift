@@ -76,6 +76,12 @@ public final class BarSeries: Artist {
     return orientation == .vertical ? (across, along) : (along, across)
   }
 
+  /// The foot of each bar, along its length: the limits leave no space below it.
+  public var stickyValues: (x: [Double], y: [Double]) {
+    let feet = heights.indices.map { ends(at: $0).base }
+    return orientation == .vertical ? ([], feet) : (feet, [])
+  }
+
   /// Both edges of a bar on the axis along which the bars are placed.
   private func edges(at index: Int) -> (near: Double, far: Double) {
     let half = (individualWidths?[safe: index] ?? width) / 2

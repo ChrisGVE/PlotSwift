@@ -79,6 +79,9 @@ public final class DataSeries: Artist {
   }
 
   public var limitValues: (x: [Double], y: [Double]) { (x, y) }
+  /// None, but for the curves of ``Axes/kdeplot(_:bandwidth:color:fill:alpha:label:)``
+  /// and ``Axes/ecdfplot(_:color:label:)``, which start at zero.
+  public internal(set) var stickyValues: (x: [Double], y: [Double]) = ([], [])
 
   // MARK: Drawing
 

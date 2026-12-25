@@ -78,16 +78,34 @@ public final class ArtistGroup: Artist {
     set { parts.forEach { $0.zorder = newValue } }
   }
 
-  /// The values of all parts.
+  /// The values of all parts, but for a plot whose limits do not follow from its parts:
+  /// an image names the outline of its grid, and a field of arrows where they start.
   public var limitValues: (x: [Double], y: [Double]) {
+    if let ownLimitValues { return ownLimitValues }
     let values = parts.map(\.limitValues)
     return (values.flatMap(\.x), values.flatMap(\.y))
   }
 
-  /// The sticky values of all parts.
+  /// The sticky values of all parts, or those of the plot itself; see ``limitValues``.
   public var stickyValues: (x: [Double], y: [Double]) {
+    if let ownStickyValues { return ownStickyValues }
     let values = parts.map(\.stickyValues)
     return (values.flatMap(\.x), values.flatMap(\.y))
+  }
+
+  /// Taken instead of the values of the parts, when it is set.
+  var ownLimitValues: (x: [Double], y: [Double])?
+  /// Taken instead of the sticky values of the parts, when it is set.
+  var ownStickyValues: (x: [Double], y: [Double])?
+
+  /// Names the outline of a grid as what the limits cover and where their margin stops.
+  /// - Parameters:
+  ///   - x: Positions in the grid along x, in any order.
+  ///   - y: Positions in the grid along y, in any order.
+  func nameOutline(x: [Double], y: [Double]) {
+    let ends = { (values: [Double]) in [values.min(), values.max()].compactMap { $0 } }
+    ownLimitValues = (ends(x), ends(y))
+    ownStickyValues = ownLimitValues
   }
 
   /// Whether the legend lists any of the parts that have a label.

@@ -50,6 +50,14 @@ public final class HeatmapData: Artist {
     self.vmax = vmax
   }
 
+  /// The outline of the grid.
+  public var limitValues: (x: [Double], y: [Double]) {
+    guard let first = values.first, !first.isEmpty else { return ([], []) }
+    return ([0, Double(first.count)], [0, Double(values.count)])
+  }
+  /// The outline of the grid: the cells reach the edges of the plot.
+  public var stickyValues: (x: [Double], y: [Double]) { limitValues }
+
   public func draw(in area: DrawingArea) {
     for (row, line) in values.enumerated() {
       for (column, value) in line.prefix(values[0].count).enumerated() {

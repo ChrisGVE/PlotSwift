@@ -86,10 +86,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Automatic limits are those of matplotlib: the data with a margin of 5% on each side.
   They are no longer rounded to ticks, nor to powers of ten on a log axis, and an axes
-  without data shows 0 to 1.
+  without data shows 0 to 1. Bars, stacked areas and density curves stand on the edge of
+  the plot, and a color mesh, a stream plot and an `ecdfplot` fill it.
+- `imshow` and `heatmap` no longer set the limits. These follow from the image, so limits
+  that were set before stay, and artists added later can widen them.
 
 ### Fixed
 
+- Automatic limits cover error bars, violins, polygons, reference lines and bands, which
+  could lie outside the plot.
 - `setXLim` and `setYLim` show the limits that were given. They were padded by 5% and
   rounded to ticks, and limits from high to low gave no picture.
 - `DrawingContext.currentTransform` follows `restoreState()` as well as

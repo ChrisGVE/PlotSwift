@@ -35,7 +35,7 @@ extension Axes {
     color: Color? = nil,
     scale: Double = 1.0
   ) -> ArtistGroup {
-    group {
+    let arrows = group {
       guard !x.isEmpty,
         x.count == y.count, x.count == u.count, x.count == v.count
       else { return }
@@ -50,6 +50,9 @@ extension Axes {
         }
       }
     }
+    // As in matplotlib, an arrow at the edge can point out of the plot.
+    if !arrows.parts.isEmpty { arrows.ownLimitValues = (x, y) }
+    return arrows
   }
 
   // MARK: Streamplot
@@ -76,7 +79,7 @@ extension Axes {
     color: Color? = nil,
     density: Double = 1.0
   ) -> ArtistGroup {
-    group {
+    let streams = group {
       guard !x.isEmpty, !y.isEmpty,
         u.count == y.count, v.count == y.count
       else { return }
@@ -88,6 +91,8 @@ extension Axes {
         addArtist(DataSeries(x: line.x, y: line.y, color: c, lineWidth: 1.0), item: index)
       }
     }
+    if !streams.parts.isEmpty { streams.nameOutline(x: x, y: y) }
+    return streams
   }
 }
 

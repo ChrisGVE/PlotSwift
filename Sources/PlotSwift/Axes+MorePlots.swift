@@ -124,7 +124,9 @@ extension Axes {
       cumulative = zip(cumulative, normalized).map(+)
       let c = colors?[safe: i] ?? nextColor()
       let lbl = labels?[safe: i]
-      return fillBetween(x, cumulative, previous, color: c, alpha: 0.7, label: lbl)
+      let area = fillBetween(x, cumulative, previous, color: c, alpha: 0.7, label: lbl)
+      if i == 0 { area.stickyValues.y = [0] }
+      return area
     }
   }
 

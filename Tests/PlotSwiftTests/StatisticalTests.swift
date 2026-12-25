@@ -388,10 +388,10 @@ final class HeatmapTests: XCTestCase {
 
   func testHeatmap_setsXYLimits() {
     axes.heatmap([[1.0, 2, 3], [4.0, 5, 6]])
-    XCTAssertEqual(axes.xLimits?.min, 0.0)
-    XCTAssertEqual(axes.xLimits?.max, 3.0)
-    XCTAssertEqual(axes.yLimits?.min, 0.0)
-    XCTAssertEqual(axes.yLimits?.max, 2.0)
+    XCTAssertEqual(axes.viewLimits.xRange.min, 0.0)
+    XCTAssertEqual(axes.viewLimits.xRange.max, 3.0)
+    XCTAssertEqual(axes.viewLimits.yRange.min, 0.0)
+    XCTAssertEqual(axes.viewLimits.yRange.max, 2.0)
   }
 
   func testHeatmap_emptyDataDoesNothing() {

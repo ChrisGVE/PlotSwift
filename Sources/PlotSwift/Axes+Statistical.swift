@@ -37,7 +37,7 @@ extension Axes {
     labels: [String]? = nil
   ) -> ArtistGroup {
     let pos = positions ?? data.indices.map { Double($0 + 1) }
-    return group {
+    let boxes = group {
       for (idx, values) in data.enumerated() {
         guard !values.isEmpty, idx < pos.count else { continue }
         let fill = color ?? nextColor()
@@ -47,6 +47,9 @@ extension Axes {
         }
       }
     }
+    // The boxes are drawn as bars, but the foot of a box is not where the data begin.
+    boxes.ownStickyValues = ([], [])
+    return boxes
   }
 
   // MARK: Violin plot
@@ -111,10 +114,15 @@ extension Axes {
     let h = bandwidth ?? silvermanBandwidth(data)
     guard h > 0 else { return nil }
     let (xs, ys) = gaussianKDE(data: data, bandwidth: h, steps: 200)
-    guard fill else { return plot(xs, ys, color: c, label: label) }
+    func curve() -> DataSeries {
+      let line = plot(xs, ys, color: c, label: label)
+      line.stickyValues.y = [0]
+      return line
+    }
+    guard fill else { return curve() }
     return group {
-      plot(xs, ys, color: c, label: label)
-      fillBetween(xs, ys, color: c, alpha: alpha)
+      _ = curve()
+      fillBetween(xs, ys, color: c, alpha: alpha).stickyValues.y = [0]
     }
   }
 
@@ -147,7 +155,9 @@ extension Axes {
       xs.append(v)
       ys.append(Double(i + 1) / n)
     }
-    return plot(xs, ys, color: c, lineStyle: .solid, label: label)
+    let steps = plot(xs, ys, color: c, lineStyle: .solid, label: label)
+    steps.stickyValues.y = [0, 1]
+    return steps
   }
 
   // MARK: Heatmap
@@ -177,11 +187,6 @@ extension Axes {
       annotate: annotate, fmt: fmt,
       vmin: vmin, vmax: vmax)
     addArtist(entry)
-    // Set axis limits to the cell grid dimensions.
-    let nRows = Double(data.count)
-    let nCols = Double(data[0].count)
-    setXLim(0, nCols)
-    setYLim(0, nRows)
     return entry
   }
 }

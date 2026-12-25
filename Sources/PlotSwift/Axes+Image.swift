@@ -35,7 +35,7 @@ extension Axes {
     vmax: Double? = nil,
     interpolation _: String = "nearest"
   ) -> ArtistGroup {
-    group {
+    let cells = group {
       guard !data.isEmpty, !data[0].isEmpty else { return }
       let rows = data.count
       let cols = data[0].count
@@ -43,9 +43,6 @@ extension Axes {
       let allValues = data.flatMap { $0 }.filter { $0.isFinite }
       let lo = vmin ?? (allValues.min() ?? 0)
       let hi = vmax ?? (allValues.max() ?? 1)
-
-      setXLim(0, Double(cols))
-      setYLim(0, Double(rows))
 
       for r in 0..<rows {
         for c in 0..<min(cols, data[r].count) {
@@ -57,6 +54,10 @@ extension Axes {
         }
       }
     }
+    if !cells.parts.isEmpty {
+      cells.nameOutline(x: [0, Double(data[0].count)], y: [0, Double(data.count)])
+    }
+    return cells
   }
 
   /// Displays a pseudocolor mesh from 2D data with explicit grid coordinates.
@@ -75,7 +76,7 @@ extension Axes {
     palette: ColorPalette = .viridis,
     vmin: Double? = nil, vmax: Double? = nil
   ) -> ArtistGroup {
-    group {
+    let cells = group {
       guard !data.isEmpty, !data[0].isEmpty else { return }
       let rows = data.count
       let cols = data[0].count
@@ -98,6 +99,12 @@ extension Axes {
         }
       }
     }
+    if !cells.parts.isEmpty {
+      // An edge beyond the last cell does not count.
+      cells.nameOutline(
+        x: Array(x.prefix(data[0].count + 1)), y: Array(y.prefix(data.count + 1)))
+    }
+    return cells
   }
 
   /// Adds a single colored rectangle, which shows the data item `item`.

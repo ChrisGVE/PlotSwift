@@ -161,8 +161,8 @@ final class ImagePlotTests: XCTestCase {
   func testImshowSetsLimits() {
     let ax = Axes(plotArea: PlotArea(bounds: CGRect(x: 0, y: 0, width: 400, height: 400)))
     ax.imshow([[1, 2, 3], [4, 5, 6]])
-    XCTAssertEqual(ax.xLimits?.max, 3.0)
-    XCTAssertEqual(ax.yLimits?.max, 2.0)
+    XCTAssertEqual(ax.viewLimits.xRange.max, 3.0)
+    XCTAssertEqual(ax.viewLimits.yRange.max, 2.0)
   }
 
   func testImshowEmptyData() {

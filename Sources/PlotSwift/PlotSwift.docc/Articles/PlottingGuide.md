@@ -188,8 +188,8 @@ ax.autoscale(false)           // data added from here on change nothing
 ax.autoscale()                // automatic again
 ```
 
-Some artists name values that the margin does not go beyond; set
-``Axes/useStickyEdges`` to `false` to ignore them.
+Bars stand on the edge of the plot and images fill it, because they name values that the
+margin does not go beyond. Set ``Axes/useStickyEdges`` to `false` to ignore those.
 
 ``Axes/viewLimits`` reads the limits in use. A call that cannot use an argument, such as a
 limit that is not a finite number, throws a ``PlotError``.

@@ -59,6 +59,14 @@ public final class ReferenceLine: Artist, Equatable {
       && lhs.lineWidth == rhs.lineWidth
   }
 
+  /// The value of the line, on its own axis alone: along the other it has no end.
+  public var limitValues: (x: [Double], y: [Double]) {
+    switch axis {
+    case .horizontal(let y): return ([], [y])
+    case .vertical(let x): return ([x], [])
+    }
+  }
+
   public func draw(in area: DrawingArea) {
     area.context.setStrokeColor(color)
     area.context.setStrokeWidth(lineWidth)
@@ -124,6 +132,14 @@ public final class ReferenceSpan: Artist, Equatable {
   /// Whether both bands cover the same region and look the same.
   public static func == (lhs: ReferenceSpan, rhs: ReferenceSpan) -> Bool {
     lhs.axis == rhs.axis && lhs.color == rhs.color && lhs.alpha == rhs.alpha
+  }
+
+  /// Both edges of the band, on its own axis alone.
+  public var limitValues: (x: [Double], y: [Double]) {
+    switch axis {
+    case .horizontal(let yMin, let yMax): return ([], [yMin, yMax])
+    case .vertical(let xMin, let xMax): return ([xMin, xMax], [])
+    }
   }
 
   public func draw(in area: DrawingArea) {

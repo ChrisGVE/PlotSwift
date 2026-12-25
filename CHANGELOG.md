@@ -97,6 +97,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Many PNG or PDF exports at the same time no longer block each other: the default
   font family is not looked up under a name that no font has.
 - `toHex` rounds to the nearest value instead of rounding down.
+- PNG and PDF paint a marker without a path that waits to be painted, as SVG does, and
+  the path goes on waiting.
 - The y label is turned to read upwards.
 - SVG output shows the same picture as PNG and PDF: it is no longer mirrored
   vertically, strokes and fills are separate, `saveState` / `restoreState` and

@@ -74,9 +74,18 @@ extension MarkerStyle {
 
 // MARK: - Marker Rendering
 
+extension CGAffineTransform {
+  /// Whether it maps everything onto a line or a point, but for rounding errors.
+  fileprivate var isFlat: Bool {
+    let (one, other) = (a * d, b * c)
+    return abs(one - other) <= .ulpOfOne * (abs(one) + abs(other))
+  }
+}
+
 extension DrawingContext {
 
-  /// Renders a single marker shape into the given Core Graphics context.
+  /// Renders a single marker shape into the given Core Graphics context. A path that
+  /// waits there to be painted is not painted with it, and goes on waiting.
   /// - Parameters:
   ///   - style: The marker shape to draw.
   ///   - point: The center of the marker in pixel coordinates.
@@ -85,7 +94,13 @@ extension DrawingContext {
   func renderMarker(
     _ style: MarkerStyle, at point: CGPoint, size: Double, context: CGContext
   ) {
+    // Under a transform without an area no marker shows, and the path could not come back:
+    // it is handed over in the coordinates of the transform.
+    guard !context.ctm.isFlat else { return }
+    let waiting = context.path
+    context.beginPath()
     context.addPath(style.path(at: point, size: size))
     context.drawPath(using: style.drawingMode)
+    if let waiting { context.addPath(waiting) }
   }
 }

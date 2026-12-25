@@ -112,7 +112,7 @@ public final class ArtistGroup: Artist {
   }
 
   /// Whether the legend lists any of the parts that have a label.
-  public var showsInLegend: Bool { parts.contains(where: \.showsInLegend) }
+  public var showsInLegend: Bool { parts.contains { $0.label != nil && $0.showsInLegend } }
 
   /// Draws the parts in their order, with the visibility and the opacity of the group.
   ///

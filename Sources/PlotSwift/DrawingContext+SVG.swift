@@ -106,6 +106,7 @@ private struct SVGWriter {
     case .strokePath: paint(fill: false, stroke: true)
     case .fillPath: paint(fill: true, stroke: false)
     case .fillAndStrokePath: paint(fill: true, stroke: true)
+    case .beginPath: path = ""
 
     case .text(let string, let x, let y, let style): writeText(string, x: x, y: y, style: style)
     case .marker(let style, let x, let y, let size): writeMarker(style, x: x, y: y, size: size)

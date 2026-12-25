@@ -50,6 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `removeArtist` and `findArtists(_:)` manage the list, and code outside PlotSwift can
   add kinds of plot of its own. `Figure` takes artists of its own as well, placed in
   fractions of the figure, under or over the axes.
+  Whatever an artist sets ends with it, and so does a path that it does not paint: the
+  drawing then records the new command `DrawingCommand.beginPath`.
 - **Plots made of parts** — `boxplot`, `violinplot`, `errorbar`, `stem`, `pointplot`,
   `quiver`, `streamplot`, `eventplot`, `imshow`, `pcolormesh`, `kdeplot` with a fill and
   `scatterplot` with sizes add one `ArtistGroup`, which is hidden, removed and made

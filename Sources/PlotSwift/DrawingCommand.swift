@@ -53,6 +53,9 @@ public enum DrawingCommand: Equatable, Sendable {
   case strokePath
   case fillPath
   case fillAndStrokePath
+  /// Starts a new path, as `CGContext.beginPath()`: what was added to the last one and
+  /// not painted is discarded.
+  case beginPath
 
   // Clipping
   case clipRect(x: Double, y: Double, width: Double, height: Double)
@@ -61,4 +64,26 @@ public enum DrawingCommand: Equatable, Sendable {
   // Save/restore graphics state
   case saveState
   case restoreState
+}
+
+// MARK: - Discarded paths
+
+extension [DrawingCommand] {
+
+  /// The commands without the paths that ``DrawingCommand/beginPath`` discards.
+  var withoutDiscardedPaths: [DrawingCommand] {
+    var isDiscarded = false
+    // From the last command to the first, what becomes of a path is known before its parts.
+    let kept = reversed().filter { command in
+      switch command {
+      case .beginPath: isDiscarded = true
+      case .strokePath, .fillPath, .fillAndStrokePath: isDiscarded = false
+      case .moveTo, .lineTo, .curveTo, .quadCurveTo, .closePath, .rect, .ellipse, .arc:
+        return !isDiscarded
+      default: break
+      }
+      return true
+    }
+    return kept.reversed()
+  }
 }

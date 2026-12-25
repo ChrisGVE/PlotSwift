@@ -85,7 +85,8 @@ public protocol Artist: AnyObject {
   /// Draws the artist.
   ///
   /// Colors, line settings, transforms and clips set here end with the call, also
-  /// without a matching ``DrawingContext/restoreState()``.
+  /// without a matching ``DrawingContext/restoreState()``. So does a path that was not
+  /// painted.
   func draw(in area: DrawingArea)
 
   /// Whether the legend lists the artist when it has a label (default: `true`).

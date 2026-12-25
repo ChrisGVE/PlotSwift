@@ -66,6 +66,8 @@ public final class DrawingContext {
   private var transformStack: [CGAffineTransform] = [.identity]
   /// How many entries of the stack ``isolateState(_:)`` keeps from being ended.
   private var protectedDepth = 0
+  /// Whether something was added to a path that is not painted yet.
+  private var hasUnpaintedPath = false
 
   /// The current transformation matrix (top of the transform stack).
   public var currentTransform: CGAffineTransform {
@@ -97,7 +99,7 @@ public final class DrawingContext {
       return (Double(pt.x), Double(pt.y))
     }
 
-    for command in commands {
+    for command in commands.withoutDiscardedPaths {
       switch command {
       case .setStrokeWidth(let width):
         currentStrokeWidth = width
@@ -178,6 +180,7 @@ public final class DrawingContext {
     commands.removeAll()
     drawnParts.removeAll()
     transformStack = [.identity]
+    hasUnpaintedPath = false
   }
 
   /// Number of commands
@@ -188,11 +191,11 @@ public final class DrawingContext {
   // MARK: - Path Construction
 
   public func moveTo(_ x: Double, _ y: Double) {
-    commands.append(.moveTo(x: x, y: y))
+    addToPath(.moveTo(x: x, y: y))
   }
 
   public func lineTo(_ x: Double, _ y: Double) {
-    commands.append(.lineTo(x: x, y: y))
+    addToPath(.lineTo(x: x, y: y))
   }
 
   public func curveTo(
@@ -200,25 +203,25 @@ public final class DrawingContext {
     cp2x: Double, cp2y: Double,
     x: Double, y: Double
   ) {
-    commands.append(.curveTo(cp1x: cp1x, cp1y: cp1y, cp2x: cp2x, cp2y: cp2y, x: x, y: y))
+    addToPath(.curveTo(cp1x: cp1x, cp1y: cp1y, cp2x: cp2x, cp2y: cp2y, x: x, y: y))
   }
 
   public func quadCurveTo(cpx: Double, cpy: Double, x: Double, y: Double) {
-    commands.append(.quadCurveTo(cpx: cpx, cpy: cpy, x: x, y: y))
+    addToPath(.quadCurveTo(cpx: cpx, cpy: cpy, x: x, y: y))
   }
 
   public func closePath() {
-    commands.append(.closePath)
+    addToPath(.closePath)
   }
 
   // MARK: - Shapes
 
   public func rect(_ x: Double, _ y: Double, _ width: Double, _ height: Double) {
-    commands.append(.rect(x: x, y: y, width: width, height: height))
+    addToPath(.rect(x: x, y: y, width: width, height: height))
   }
 
   public func ellipse(cx: Double, cy: Double, rx: Double, ry: Double) {
-    commands.append(.ellipse(cx: cx, cy: cy, rx: rx, ry: ry))
+    addToPath(.ellipse(cx: cx, cy: cy, rx: rx, ry: ry))
   }
 
   public func circle(cx: Double, cy: Double, r: Double) {
@@ -230,7 +233,7 @@ public final class DrawingContext {
     startAngle: Double, endAngle: Double,
     clockwise: Bool = false
   ) {
-    commands.append(
+    addToPath(
       .arc(
         cx: cx, cy: cy, r: r,
         startAngle: startAngle, endAngle: endAngle,
@@ -303,15 +306,31 @@ public final class DrawingContext {
   // MARK: - Drawing Operations
 
   public func strokePath() {
-    commands.append(.strokePath)
+    endPath(with: .strokePath)
   }
 
   public func fillPath() {
-    commands.append(.fillPath)
+    endPath(with: .fillPath)
   }
 
   public func fillAndStrokePath() {
-    commands.append(.fillAndStrokePath)
+    endPath(with: .fillAndStrokePath)
+  }
+
+  private func addToPath(_ command: DrawingCommand) {
+    commands.append(command)
+    hasUnpaintedPath = true
+  }
+
+  private func endPath(with command: DrawingCommand) {
+    commands.append(command)
+    hasUnpaintedPath = false
+  }
+
+  /// Forgets a path that was not painted. A saved state does not hold the path, so that
+  /// restoring one does not end it.
+  private func discardUnpaintedPath() {
+    if hasUnpaintedPath { endPath(with: .beginPath) }
   }
 
   // MARK: - State Management
@@ -333,11 +352,16 @@ public final class DrawingContext {
 
   /// Runs `body`, and ends every state that it leaves open. It cannot end one that was
   /// open before: a call without a counterpart in `body` does nothing.
+  ///
+  /// A path that is not painted ends as well, one from before with the start of `body`
+  /// and one of `body` with its end.
   func isolateState(_ body: () -> Void) {
+    discardUnpaintedPath()
     saveState()
     let outerDepth = protectedDepth
     protectedDepth = transformStack.count
     body()
+    discardUnpaintedPath()
     while transformStack.count > protectedDepth { restoreState() }
     protectedDepth = outerDepth
     restoreState()

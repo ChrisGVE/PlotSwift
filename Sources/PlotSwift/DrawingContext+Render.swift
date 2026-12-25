@@ -125,6 +125,9 @@ extension DrawingContext {
       case .fillAndStrokePath:
         context.drawPath(using: .fillStroke)
 
+      case .beginPath:
+        context.beginPath()
+
       case .clipRect(let x, let y, let w, let h):
         context.clip(to: CGRect(x: x, y: y, width: w, height: h))
 

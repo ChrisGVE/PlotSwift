@@ -341,6 +341,7 @@ private struct PickSearch {
       path.addArc(
         center: CGPoint(x: cx, y: cy), radius: r, startAngle: start, endAngle: end,
         clockwise: clockwise, transform: transform)
+    case .beginPath: path = CGMutablePath()
     default: break
     }
   }

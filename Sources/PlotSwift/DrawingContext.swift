@@ -59,13 +59,16 @@ public final class DrawingContext {
   var drawnParts: [DrawnPart] = []
   /// The artist that is drawing now, if any.
   var openPart: DrawnPart?
+  /// How often the drawing was cleared; see ``commands(addedBy:)``.
+  var clearings = 0
 
   /// The transform of every saved state, and the current one last. A pushed transform
   /// and a saved state are ended in the reverse order of their start, by either of
   /// ``popTransform()`` and ``restoreState()``, as in Core Graphics.
   private var transformStack: [CGAffineTransform] = [.identity]
-  /// How many entries of the stack ``isolateState(_:)`` keeps from being ended.
-  private var protectedDepth = 0
+  /// How many entries of the stack cannot be ended: the first one, and those that
+  /// ``isolateState(_:)`` protects.
+  private var protectedDepth = 1
   /// Whether something was added to a path that is not painted yet.
   private var hasUnpaintedPath = false
 
@@ -175,11 +178,16 @@ public final class DrawingContext {
 
   public init() {}
 
-  /// Clear all commands
+  /// Removes all commands, and starts again as a new context.
+  ///
+  /// An artist may call it while it draws. It then goes on with an empty drawing: what
+  /// was drawn before is gone, together with the clip, the opacity and the states that
+  /// were open.
   public func clear() {
     commands.removeAll()
-    drawnParts.removeAll()
+    forgetParts()
     transformStack = [.identity]
+    protectedDepth = 1
     hasUnpaintedPath = false
   }
 
@@ -346,7 +354,7 @@ public final class DrawingContext {
 
   private func endState(with command: DrawingCommand) {
     guard transformStack.count > protectedDepth else { return }
-    if transformStack.count > 1 { transformStack.removeLast() }
+    transformStack.removeLast()
     commands.append(command)
   }
 
@@ -364,7 +372,8 @@ public final class DrawingContext {
     discardUnpaintedPath()
     // Counted once: a loop until the depth is right would never end if it was wrong.
     for _ in 0..<max(transformStack.count - protectedDepth, 0) { restoreState() }
-    protectedDepth = outerDepth
+    // The states from before are gone when `body` cleared the drawing.
+    protectedDepth = min(outerDepth, transformStack.count)
     restoreState()
   }
 

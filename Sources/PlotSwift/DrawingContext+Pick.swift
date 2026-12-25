@@ -56,10 +56,10 @@ extension DrawingContext {
   /// Notes that the commands which `draw` adds belong to `artist`.
   func note(_ artist: any Artist, item: Int?, _ draw: () -> Void) {
     guard openPart == nil else { return noteInside(item, draw) }
-    openPart = DrawnPart(artist: artist, item: item, commands: commandCount..<commandCount)
-    draw()
+    openPart = DrawnPart(artist: artist, item: item, commands: 0..<0)
+    let added = commands(addedBy: draw)
     guard var part = openPart else { return }
-    part.commands = part.commands.lowerBound..<commandCount
+    part.commands = added
     drawnParts.append(part)
     openPart = nil
   }
@@ -68,23 +68,38 @@ extension DrawingContext {
   /// belongs to the first, and shows the item of the second.
   private func noteInside(_ item: Int?, _ draw: () -> Void) {
     guard let item, openPart?.item == nil else { return draw() }
-    let start = commandCount
     openPart?.item = item
-    draw()
+    let added = commands(addedBy: draw)
     openPart?.item = nil
-    openPart?.items.append((start..<commandCount, item))
+    openPart?.items.append((added, item))
   }
 
   /// Notes that the commands which `draw` adds show the data item `index`.
   func noteItem(_ index: Int, _ draw: () -> Void) {
-    let start = commandCount
-    draw()
-    if openPart?.item == nil { openPart?.items.append((start..<commandCount, index)) }
+    let added = commands(addedBy: draw)
+    if openPart?.item == nil { openPart?.items.append((added, index)) }
   }
 
   /// Notes where the data item `index` is on a mark that joins many.
   func notePlace(of index: Int, at point: CGPoint) {
     if openPart?.item == nil { openPart?.places.append((index, point)) }
+  }
+
+  /// Runs `draw`, and returns where the commands are that it added: all there are, when
+  /// it cleared the drawing.
+  private func commands(addedBy draw: () -> Void) -> Range<Int> {
+    let (start, before) = (commandCount, clearings)
+    draw()
+    return (clearings == before ? start : 0)..<commandCount
+  }
+
+  /// Forgets what was noted, for a drawing that is cleared. An artist that is drawing
+  /// goes on, with none of the items it named so far.
+  func forgetParts() {
+    clearings += 1
+    drawnParts.removeAll()
+    openPart?.items.removeAll()
+    openPart?.places.removeAll()
   }
 }
 

@@ -277,10 +277,15 @@ extension Axes {
   }
 
   /// Where the plot and the colorbars go within ``plotArea``.
+  var layout: (area: PlotArea, colorbars: [(Colorbar, CGRect)]) { (view.area, place.colorbars) }
+
+  /// The place that ``plotArea`` has for the plot, and the colorbars beside it. A plot with
+  /// an aspect can be smaller than its place; the colorbars do not follow it, as in
+  /// matplotlib.
   ///
   /// Axes sharing an x-axis share one plot rectangle, so the colorbars of all of
   /// them are taken into account.
-  var layout: (area: PlotArea, colorbars: [(Colorbar, CGRect)]) {
+  var place: (area: PlotArea, colorbars: [(Colorbar, CGRect)]) {
     let owner = twinParent ?? self
     let colorbars = ([owner] + owner.twins).compactMap { $0.colorbar }
 

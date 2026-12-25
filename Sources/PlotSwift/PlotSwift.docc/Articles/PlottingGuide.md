@@ -202,6 +202,27 @@ line.clipsToAxes = false
 ``Axes/viewLimits`` reads the limits in use. A call that cannot use an argument, such as a
 limit that is not a finite number, throws a ``PlotError``.
 
+## Aspect
+
+An axes fills its place, so a unit of x and a unit of y differ in length. Set the ratio
+between them with ``Axes/setAspect(_:adjustable:anchor:)``. Either the plot becomes
+smaller, or one axis shows more:
+
+```swift
+try ax.setAspect(.equal)                          // circles are round
+try ax.setAspect(2, anchor: .west)                // y twice as long, plot at the left
+try ax.setAspect(.equal, adjustable: .datalim)    // the plot keeps its size
+try ax.setBoxAspect(1)                            // a square plot, whatever the limits
+```
+
+``Axes/axis(_:)`` sets what is often wanted together, with the names of matplotlib:
+
+```swift
+try ax.axis(.scaled)      // equal units, limits fixed around the data
+try ax.axis(.off)         // no frame, ticks, grid or axis labels
+try ax.axis(ymin: 0)      // one limit
+```
+
 ## Logarithmic Axes
 
 Each axis has its own scale, linear by default:

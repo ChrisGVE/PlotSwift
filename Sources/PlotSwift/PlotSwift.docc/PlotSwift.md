@@ -99,6 +99,10 @@ required at runtime.
 - ``DataRange``
 - ``AxisLimits``
 - ``AxisScale``
+- ``Aspect``
+- ``Adjustable``
+- ``Anchor``
+- ``AxisOption``
 - ``CoordinateTransform``
 - ``PlotArea``
 

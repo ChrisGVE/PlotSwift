@@ -65,6 +65,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that automatic limits leave around the data, `autoscale(_:axis:tight:)` makes limits
   automatic or fixes them, and `useStickyEdges` says whether margins stop at the values
   that artists name.
+- **Aspect** — `Axes.setAspect(_:adjustable:anchor:)` sets the ratio between a unit of y
+  and a unit of x, by a smaller plot or by wider limits. `setBoxAspect`, `setAdjustable`
+  and `setAnchor` set the shape of the plot, what gives way, and where a smaller plot
+  stands.
+- **`axis`** — `Axes.axis(_:)` takes the options `on`, `off`, `equal`, `scaled`, `tight`,
+  `auto`, `image` and `square` of matplotlib, `axis(xmin:xmax:ymin:ymax:)` sets the limits
+  that it is given, and both return the limits in use, as `axis()` does.
 - **Limits in use** — `Axes.viewLimits` reads the limits, set or computed, and
   `Axes.dataTransform` converts between data and figure points. An artist can name
   values beyond which the automatic limits add no margin (`stickyValues`).

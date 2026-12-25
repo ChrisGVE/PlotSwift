@@ -101,6 +101,11 @@ public final class Axes {
   }
   /// What was asked of the y-axis limits.
   internal var yView = AxisView()
+  /// What was asked of the ratio between the axes. The box is that of the parent of a
+  /// twin.
+  internal var shape = AspectSettings()
+  /// Whether everything that ``AxisOption/off`` hides is drawn.
+  internal var showsAxis = true
 
   /// The group that plot functions are adding to, if any.
   private var openGroup: ArtistGroup?

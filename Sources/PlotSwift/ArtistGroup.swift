@@ -90,11 +90,12 @@ public final class ArtistGroup: Artist {
     return (values.flatMap(\.x), values.flatMap(\.y))
   }
 
-  /// Draws the parts in their order. On an axes each part is drawn at its own place
-  /// between the other artists instead.
+  /// Draws the parts in their order, with the visibility and the opacity of the group.
+  ///
+  /// This is for an artist that owns the group. An axes or a figure opens the groups on
+  /// its list instead, and draws each part at its own place between the other artists.
   public func draw(in area: DrawingArea) {
-    area.draw(
-      leaves(inside: Leaf(artist: self, outermost: self, item: nil, isVisible: true, alpha: 1)))
+    area.draw([self as any Artist].leaves)
   }
 
   // MARK: Leaves

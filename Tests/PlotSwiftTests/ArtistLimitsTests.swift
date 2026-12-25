@@ -85,10 +85,10 @@ struct StickyValueTests {
   @Test("a sticky value beyond the data stops only a margin that reaches it")
   func beyondTheData() {
     let free = yRange([1, 7], sticky: [])
-    #expect(yRange([1, 7], sticky: [0.5]).min == 0.5)
+    #expect(yRange([1, 7], sticky: [0.8]).min == 0.8)
     #expect(yRange([1, 7], sticky: [-100, 100]) == free)
     // The nearest one counts.
-    #expect(yRange([1, 7], sticky: [0.2, 0.5, -3]).min == 0.5)
+    #expect(yRange([1, 7], sticky: [0.75, 0.8, -3]).min == 0.8)
   }
 
   @Test("a sticky value inside the data changes nothing")
@@ -105,8 +105,10 @@ struct StickyValueTests {
 
   @Test("on a log axis only positive sticky values count")
   func log() {
-    #expect(yRange([2, 500], sticky: [], scale: .log) == DataRange(min: 1, max: 1000))
-    #expect(yRange([2, 500], sticky: [2, 700], scale: .log) == DataRange(min: 2, max: 700))
+    let free = yRange([2, 500], sticky: [], scale: .log)
+    #expect(abs(free.min - 1.517515009234719) <= 1e-9 * 1.517515009234719)
+    #expect(abs(free.max - 658.9720654587126) <= 1e-9 * 658.9720654587126)
+    #expect(yRange([2, 500], sticky: [2, 600], scale: .log) == DataRange(min: 2, max: 600))
     #expect(yRange([0, 500], sticky: [0, -1], scale: .log)
       == yRange([0, 500], sticky: [], scale: .log))
   }

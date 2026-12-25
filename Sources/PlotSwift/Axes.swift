@@ -70,6 +70,11 @@ public final class Axes {
   /// How y values map to positions (default: `.linear`).
   public var yScale: AxisScale = .linear
 
+  /// Whether the margin of the automatic limits stops at the values that artists name in
+  /// ``Artist/stickyValues``, such as the foot of a bar (default: `true`). On the x-axis
+  /// of a ``twinx()`` axes the setting of its parent counts.
+  public var useStickyEdges = true
+
   /// Whether to draw grid lines at each tick.
   public var showGrid: Bool
 

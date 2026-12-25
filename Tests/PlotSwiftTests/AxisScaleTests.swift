@@ -42,6 +42,11 @@ private func labels(_ axes: Axes) -> [String] {
   render(axes).compactMap { if case .text(let s, _, _, _) = $0 { return s } else { return nil } }
 }
 
+/// Whether a range has these limits, with a relative tolerance of 1e-9.
+private func isClose(_ range: DataRange, min: Double, max: Double) -> Bool {
+  abs(range.min - min) <= 1e-9 * abs(min) && abs(range.max - max) <= 1e-9 * abs(max)
+}
+
 @Suite("Log axes")
 struct LogAxisTests {
 
@@ -89,12 +94,13 @@ struct LogAxisTests {
     for label in ["0.01", "0.1", "1", "10", "100", "1000"] { #expect(shown.contains(label)) }
   }
 
-  @Test("automatic limits are whole decades around the positive data")
+  @Test("automatic limits leave a margin around the positive data")
   func automaticLimits() {
     let ax = makeAxes()
     ax.setYScale(.log)
     ax.plot([0, 1], [3, 400])
-    #expect(ax.effectiveLimits().yRange == DataRange(min: 1, max: 1000))
+    #expect(
+      isClose(ax.effectiveLimits().yRange, min: 2.3489529501640845, max: 510.86591577586745))
   }
 
   @Test("a single value and data without positive values still give a usable range")
@@ -102,12 +108,15 @@ struct LogAxisTests {
     let single = makeAxes()
     single.setYScale(.log)
     single.plot([0], [10])
-    #expect(single.effectiveLimits().yRange == DataRange(min: 1, max: 100))
+    #expect(
+      isClose(single.effectiveLimits().yRange, min: 0.7943282347242815, max: 125.89254117941675))
 
     let negative = makeAxes()
     negative.setYScale(.log)
     negative.plot([0, 1], [-5, 0])
-    #expect(negative.effectiveLimits().yRange == DataRange(min: 1, max: 10))
+    #expect(
+      isClose(
+        negative.effectiveLimits().yRange, min: 0.8912509381337456, max: 11.220184543019636))
   }
 
   @Test("explicit limits are used as given; a zero lower limit is replaced")
@@ -118,7 +127,8 @@ struct LogAxisTests {
     ax.setYLim(2, 5000)
     #expect(ax.effectiveLimits().yRange == DataRange(min: 2, max: 5000))
     ax.setYLim(0, 5000)
-    #expect(ax.effectiveLimits().yRange == DataRange(min: 1, max: 5000))
+    #expect(isClose(ax.effectiveLimits().yRange, min: 2.3489529501640845, max: 5000))
+    #expect(ax.effectiveLimits().yRange.max == 5000)
     ax.setYLim(0, 0.5)
     #expect(ax.effectiveLimits().yRange == DataRange(min: 0.05, max: 0.5))
   }

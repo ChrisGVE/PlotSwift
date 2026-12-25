@@ -23,8 +23,7 @@ extension Axes {
   public var xLimits: DataRange? {
     get { xView.range }
     set {
-      if newValue == nil { xView.isInverted = xAxisInverted }
-      xView.range = newValue
+      if newValue == nil { autoscale(axis: .x) } else { xView.range = newValue }
     }
   }
 
@@ -32,8 +31,7 @@ extension Axes {
   public var yLimits: DataRange? {
     get { yView.range }
     set {
-      if newValue == nil { yView.isInverted = yAxisInverted }
-      yView.range = newValue
+      if newValue == nil { autoscale(axis: .y) } else { yView.range = newValue }
     }
   }
 
@@ -115,6 +113,74 @@ extension AxisView {
     }
     if let lower { if isReversed { end = lower } else { start = lower } }
     if let upper { if isReversed { start = upper } else { end = upper } }
+  }
+}
+
+// MARK: - Automatic limits
+
+/// Which axis of an ``Axes`` a call is about.
+public enum AxisSelection: Sendable {
+  case x
+  case y
+  case both
+}
+
+extension Axes {
+
+  /// Makes the limits automatic, or fixes them where they are now.
+  ///
+  /// - Parameters:
+  ///   - enable: `true` for limits that follow the data, in the direction in which the
+  ///     axis runs now; `false` to keep the present limits when data are added; `nil`
+  ///     changes neither.
+  ///   - axis: Which axis to change (default: both).
+  ///   - tight: Whether to set the margin to zero as well.
+  public func autoscale(
+    _ enable: Bool? = true, axis: AxisSelection = .both, tight: Bool = false
+  ) {
+    let limits = viewLimits
+    if axis != .y { xView.autoscale(enable, tight: tight, inUse: limits.xRange) }
+    if axis != .x { yView.autoscale(enable, tight: tight, inUse: limits.yRange) }
+  }
+
+  /// The margins of both axes: the space that the automatic limits leave on each side of
+  /// the data, as a part of the length that the data take (default: 0.05).
+  public func margins() -> (x: Double, y: Double) { (xView.margin, yView.margin) }
+
+  /// Sets the same margin for both axes, see ``margins()``.
+  ///
+  /// A negative margin cuts off a part of the data on each side.
+  /// - Throws: ``PlotError`` unless the margin is a number greater than -0.5.
+  public func margins(_ margin: Double) throws {
+    try requireMargin(margin, "margin")
+    (xView.margin, yView.margin) = (margin, margin)
+  }
+
+  /// Sets the margin of the x-axis, of the y-axis or both, see ``margins(_:)``.
+  public func margins(x: Double? = nil, y: Double? = nil) throws {
+    try x.map { try requireMargin($0, "x") }
+    try y.map { try requireMargin($0, "y") }
+    if let x { xView.margin = x }
+    if let y { yView.margin = y }
+  }
+
+  /// Sets the margin of the x-axis, see ``margins(_:)``.
+  public func setXMargin(_ margin: Double) throws {
+    try requireMargin(margin, "margin")
+    xView.margin = margin
+  }
+
+  /// Sets the margin of the y-axis, see ``margins(_:)``.
+  public func setYMargin(_ margin: Double) throws {
+    try requireMargin(margin, "margin")
+    yView.margin = margin
+  }
+
+  private func requireMargin(_ margin: Double, _ name: String) throws {
+    try requireFinite(margin, name)
+    guard margin > -0.5 else {
+      throw PlotError.invalidArgument(name: name, reason: "must be greater than -0.5")
+    }
   }
 }
 

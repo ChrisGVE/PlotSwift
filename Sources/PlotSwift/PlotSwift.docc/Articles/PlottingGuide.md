@@ -178,6 +178,19 @@ ax.invertXAxis()
 ax.yAxisInverted = false
 ```
 
+Automatic limits leave 5% of the length of the data free on each side. Change that part
+with `margins`, or fix the limits where they are:
+
+```swift
+try ax.margins(0)             // the data reach the edges
+try ax.margins(x: 0.1)        // 10% on the x-axis
+ax.autoscale(false)           // data added from here on change nothing
+ax.autoscale()                // automatic again
+```
+
+Some artists name values that the margin does not go beyond; set
+``Axes/useStickyEdges`` to `false` to ignore them.
+
 ``Axes/viewLimits`` reads the limits in use. A call that cannot use an argument, such as a
 limit that is not a finite number, throws a ``PlotError``.
 
@@ -190,7 +203,8 @@ ax.plot(frequency, gain)
 ax.setXScale(.log)
 ```
 
-Automatic limits on a log axis are whole powers of ten around the positive data.
+Automatic limits on a log axis cover the positive data, with a margin that has the same
+length on both sides.
 See ``AxisScale`` for how zero and negative values are treated.
 
 ## Second Y-Axis

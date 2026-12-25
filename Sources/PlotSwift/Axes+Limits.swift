@@ -2,8 +2,8 @@
 //  Axes+Limits.swift
 //  PlotSwift
 //
-//  Computes the displayed axis ranges of an Axes from its data, its explicit
-//  limits and its scales. The limits are set in Axes+LimitSettings.swift.
+//  Reads the limits in use on an Axes, from its data and what was asked of them. They
+//  are set in Axes+LimitSettings.swift, and computed in AxisView.swift.
 //
 //  Copyright (c) 2026 Christian C. Berclaz. All rights reserved.
 //  Licensed under the Apache License 2.0.
@@ -29,9 +29,8 @@ extension Axes {
       pixelBounds: layout.area.plotRect)
   }
 
-  /// Computes the effective x/y axis limits from explicit settings or data ranges.
-  ///
-  /// The x range covers the data of every axes sharing this x-axis.
+  /// The limits in use on both axes. Those of x cover the data of every axes that shares
+  /// this x-axis.
   internal func effectiveLimits() -> AxisLimits {
     // Error bars, violins, reference lines and spans, heatmaps and annotations name no
     // limit values yet (PLOT-9), so the automatic limits do not cover them.
@@ -42,68 +41,13 @@ extension Axes {
         on: xScale,
         automatic: xScale.automaticRange(
           covering: sharingX.flatMap(\.limitValues.x),
-          sticky: sharingX.flatMap(\.stickyValues.x))),
+          sticky: owner.useStickyEdges ? sharingX.flatMap(\.stickyValues.x) : [],
+          margin: xView.margin)),
       yRange: yView.limits(
         on: yScale,
         automatic: yScale.automaticRange(
           covering: artists.flatMap(\.limitValues.y),
-          sticky: artists.flatMap(\.stickyValues.y))))
-  }
-}
-
-// MARK: - Automatic range per scale
-
-extension AxisScale {
-
-  /// The range that covers `values`.
-  /// - Parameter sticky: Values that the range does not go beyond.
-  func automaticRange(covering values: [Double], sticky: [Double]) -> DataRange {
-    switch self {
-    case .linear:
-      let data = DataRange.from(values)
-      let range = (data ?? DataRange(min: 0, max: 1)).expanded(by: 0.05).niceExpanded().range
-      guard let data else { return range }
-      return range.stopped(at: sticky, around: data)
-    case .log:
-      return Self.decadeRange(covering: values, sticky: sticky)
-    }
-  }
-
-  /// The smallest range of whole decades covering the positive `values`, or up to a
-  /// positive `sticky` value that comes first.
-  private static func decadeRange(covering values: [Double], sticky: [Double]) -> DataRange {
-    let positive = values.filter { $0 > 0 && $0.isFinite }
-    guard let smallest = positive.min(), let largest = positive.max() else {
-      return DataRange(min: 1, max: 10)
-    }
-    // Rounding slack, so that a value on a power of ten needs no extra decade.
-    let slack = 1e-9
-    var low = floor(log10(smallest) + slack)
-    var high = ceil(log10(largest) - slack)
-
-    if low == high {
-      // A single power of ten: show the decade on either side of it.
-      low -= 1
-      high += 1
-    } else if values.contains(where: { $0 <= 0 }) && abs(log10(smallest) - low) < slack {
-      // A bar rising from zero to exactly the lower edge would have no height.
-      low -= 1
-    }
-    // Stay within what a Double can represent.
-    return DataRange(min: pow(10, max(low, -307)), max: pow(10, min(high, 308)))
-      .stopped(at: sticky, around: DataRange(min: smallest, max: largest))
-  }
-}
-
-extension DataRange {
-
-  /// This range, going no further on each side than the first of the `sticky` values
-  /// at or beyond the end of `data`.
-  fileprivate func stopped(at sticky: [Double], around data: DataRange) -> DataRange {
-    let below = sticky.filter { $0 <= data.min }.max() ?? min
-    let above = sticky.filter { $0 >= data.max }.min() ?? max
-    let stopped = DataRange(min: Swift.max(min, below), max: Swift.min(max, above))
-    // One value that is sticky itself would leave no range at all.
-    return stopped.span > 0 ? stopped : self
+          sticky: useStickyEdges ? artists.flatMap(\.stickyValues.y) : [],
+          margin: yView.margin)))
   }
 }

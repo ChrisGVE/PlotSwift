@@ -61,6 +61,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `setYBound` set limits without turning the axis round. `invertXAxis()`,
   `invertYAxis()`, `xAxisInverted` and `yAxisInverted` turn it, and so do limits given
   from high to low. A limit that is not a finite number throws the new `PlotError`.
+- **Margins and autoscale** — `Axes.margins`, `setXMargin` and `setYMargin` set the space
+  that automatic limits leave around the data, `autoscale(_:axis:tight:)` makes limits
+  automatic or fixes them, and `useStickyEdges` says whether margins stop at the values
+  that artists name.
 - **Limits in use** — `Axes.viewLimits` reads the limits, set or computed, and
   `Axes.dataTransform` converts between data and figure points. An artist can name
   values beyond which the automatic limits add no margin (`stickyValues`).
@@ -79,6 +83,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `DataSeries`, `BarSeries`, `FillBetween`, `PolygonSeries`, `HeatmapData`,
   `ReferenceLine`, `ReferenceSpan` and `Annotation` are classes with properties that can
   be set, no longer `Sendable` values.
+
+- Automatic limits are those of matplotlib: the data with a margin of 5% on each side.
+  They are no longer rounded to ticks, nor to powers of ten on a log axis, and an axes
+  without data shows 0 to 1.
 
 ### Fixed
 

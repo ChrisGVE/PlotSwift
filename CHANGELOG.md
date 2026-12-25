@@ -104,6 +104,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An artist can call `DrawingContext.clear()` while it draws, which stopped the program;
   the drawing goes on as an empty one. A `popTransform` or `restoreState` that ends
   nothing is no longer recorded.
+- The ticks of a linear axis are exact multiples of their distance. The one at zero could
+  be labelled `-1.388e-17`, and one at the lower limit could be missing.
 - The y label is turned to read upwards.
 - SVG output shows the same picture as PNG and PDF: it is no longer mirrored
   vertically, strokes and fills are separate, `saveState` / `restoreState` and

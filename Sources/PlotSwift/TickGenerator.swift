@@ -118,23 +118,24 @@ public struct TickGenerator {
   /// - Parameters:
   ///   - range: The data range to cover.
   ///   - maxTicks: Upper bound on the number of ticks (default: 10).
-  /// - Returns: An array of tick values within or bordering the range.
+  /// - Returns: The tick values within the range, each a whole multiple of their
+  ///   distance.
   public func generateTicks(range: DataRange, maxTicks: Int = 10) -> [Double] {
-    guard range.span > 0, maxTicks >= 2 else { return [range.min] }
+    guard range.span > 0, range.span.isFinite, maxTicks >= 2 else { return [range.min] }
 
     // Ceiling (not rounding) of the nice spacing guarantees the count never
     // exceeds maxTicks even when the range divides evenly by the spacing.
     let rawSpacing = range.span / Double(maxTicks - 1)
     let spacing = niceNumber(rawSpacing, round: false)
 
-    let firstTick = (range.min / spacing).rounded(.up) * spacing
-    var ticks: [Double] = []
-    var tick = firstTick
-    while tick <= range.max + spacing * 1e-10 {
-      ticks.append(tick)
-      tick += spacing
-    }
-    return ticks
+    // Rounding slack, so that a bound sitting on a tick is included.
+    let slack = 1e-10
+    let first = (range.min / spacing - slack).rounded(.up)
+    let last = (range.max / spacing + slack).rounded(.down)
+    guard last >= first else { return [] }
+    // Each tick is multiplied on its own. Added up, the errors would grow, and the tick
+    // at zero would be labelled "-1.388e-17".
+    return (0...Int(last - first)).map { (first + Double($0)) * spacing }
   }
 
   /// Returns tick positions for a log10 axis covering `range`.

@@ -99,6 +99,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `toHex` rounds to the nearest value instead of rounding down.
 - PNG and PDF paint a marker without a path that waits to be painted, as SVG does, and
   the path goes on waiting.
+- `clipRect` ends a path that waits to be painted, in every export, in `bounds` and in
+  `pick`; the SVG export went on with it, and PNG and PDF did not.
 - The y label is turned to read upwards.
 - SVG output shows the same picture as PNG and PDF: it is no longer mirrored
   vertically, strokes and fills are separate, `saveState` / `restoreState` and

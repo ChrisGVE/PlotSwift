@@ -370,7 +370,13 @@ public final class DrawingContext {
 
   // MARK: - Clipping
 
+  /// Limits what is drawn from here on to a rectangle, within the clips already set. It
+  /// holds until the state in which it was set ends, or until ``resetClip()``.
+  ///
+  /// A clip ends a path that waits to be painted, as in Core Graphics: what was added to
+  /// the path before is not drawn.
   public func clipRect(_ x: Double, _ y: Double, _ width: Double, _ height: Double) {
+    discardUnpaintedPath()
     commands.append(.clipRect(x: x, y: y, width: width, height: height))
   }
 

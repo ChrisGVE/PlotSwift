@@ -3,7 +3,7 @@
 //  PlotSwift
 //
 //  Computes the displayed axis ranges of an Axes from its data, its explicit
-//  limits and its scales. Used by the renderer (Axes+Render.swift).
+//  limits and its scales. The limits are set in Axes+LimitSettings.swift.
 //
 //  Copyright (c) 2026 Christian C. Berclaz. All rights reserved.
 //  Licensed under the Apache License 2.0.
@@ -38,49 +38,35 @@ extension Axes {
     let owner = twinParent ?? self
     let sharingX = ([owner] + owner.twins).flatMap(\.artists)
     return AxisLimits(
-      xRange: xScale.displayRange(
-        explicit: xLimits, values: sharingX.flatMap(\.limitValues.x),
-        sticky: sharingX.flatMap(\.stickyValues.x)),
-      yRange: yScale.displayRange(
-        explicit: yLimits, values: artists.flatMap(\.limitValues.y),
-        sticky: artists.flatMap(\.stickyValues.y)))
+      xRange: xView.limits(
+        on: xScale,
+        automatic: xScale.automaticRange(
+          covering: sharingX.flatMap(\.limitValues.x),
+          sticky: sharingX.flatMap(\.stickyValues.x))),
+      yRange: yView.limits(
+        on: yScale,
+        automatic: yScale.automaticRange(
+          covering: artists.flatMap(\.limitValues.y),
+          sticky: artists.flatMap(\.stickyValues.y))))
   }
 }
 
-// MARK: - Display range per scale
+// MARK: - Automatic range per scale
 
 extension AxisScale {
 
-  /// The range to display for `values`, or for `explicit` when given.
-  /// - Parameters:
-  ///   - values: On a linear axis they are computed only when there is no explicit range,
-  ///     because an image has very many. A log axis always computes them, for the parts of
-  ///     an explicit range that it cannot show.
-  ///   - sticky: Values that the range for `values` does not go beyond.
-  func displayRange(
-    explicit: DataRange?, values: @autoclosure () -> [Double],
-    sticky: @autoclosure () -> [Double] = []
-  ) -> DataRange {
+  /// The range that covers `values`.
+  /// - Parameter sticky: Values that the range does not go beyond.
+  func automaticRange(covering values: [Double], sticky: [Double]) -> DataRange {
     switch self {
     case .linear:
-      let data = explicit ?? DataRange.from(values())
+      let data = DataRange.from(values)
       let range = (data ?? DataRange(min: 0, max: 1)).expanded(by: 0.05).niceExpanded().range
-      guard explicit == nil, let data else { return range }
-      return range.stopped(at: sticky(), around: data)
+      guard let data else { return range }
+      return range.stopped(at: sticky, around: data)
     case .log:
-      return Self.logRange(explicit: explicit, values: values(), sticky: sticky())
+      return Self.decadeRange(covering: values, sticky: sticky)
     }
-  }
-
-  /// Explicit limits are used as given; a non-positive lower limit, which a log
-  /// axis cannot show, is replaced by the automatic one.
-  private static func logRange(
-    explicit: DataRange?, values: [Double], sticky: [Double]
-  ) -> DataRange {
-    let automatic = decadeRange(covering: values, sticky: sticky)
-    guard let explicit, explicit.max > 0 else { return automatic }
-    let lower = explicit.min > 0 ? explicit.min : min(automatic.min, explicit.max / 10)
-    return lower < explicit.max ? DataRange(min: lower, max: explicit.max) : automatic
   }
 
   /// The smallest range of whole decades covering the positive `values`, or up to a

@@ -116,11 +116,12 @@ public struct TickGenerator {
   /// Returns tick positions for `range` using a nice-number spacing algorithm.
   ///
   /// - Parameters:
-  ///   - range: The data range to cover.
+  ///   - range: The data range to cover, in either direction.
   ///   - maxTicks: Upper bound on the number of ticks (default: 10).
-  /// - Returns: The tick values within the range, each a whole multiple of their
-  ///   distance.
+  /// - Returns: The tick values within the range from low to high, each a whole multiple
+  ///   of their distance.
   public func generateTicks(range: DataRange, maxTicks: Int = 10) -> [Double] {
+    let range = range.ordered
     guard range.span > 0, range.span.isFinite, maxTicks >= 2 else { return [range.min] }
 
     // Ceiling (not rounding) of the nice spacing guarantees the count never
@@ -146,10 +147,12 @@ public struct TickGenerator {
   /// narrow even for those falls back to evenly spaced ticks.
   ///
   /// - Parameters:
-  ///   - range: The data range to cover; both bounds should be positive.
+  ///   - range: The data range to cover, in either direction; both bounds should be
+  ///     positive.
   ///   - maxTicks: Upper bound on the number of ticks (default: 10).
-  /// - Returns: An array of tick values within the range.
+  /// - Returns: The tick values within the range, from low to high.
   public func generateLogTicks(range: DataRange, maxTicks: Int = 10) -> [Double] {
+    let range = range.ordered
     guard range.min > 0, range.span > 0, maxTicks >= 2 else {
       return generateTicks(range: range, maxTicks: maxTicks)
     }

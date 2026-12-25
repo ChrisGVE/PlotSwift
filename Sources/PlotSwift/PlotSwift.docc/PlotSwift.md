@@ -97,9 +97,14 @@ required at runtime.
 ### Geometry
 
 - ``DataRange``
+- ``AxisLimits``
 - ``AxisScale``
 - ``CoordinateTransform``
 - ``PlotArea``
+
+### Errors
+
+- ``PlotError``
 
 ### Annotations
 

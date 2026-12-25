@@ -22,8 +22,8 @@ import Foundation
 /// ```
 ///
 /// Zero and negative values have no logarithm. On a `.log` axis they are left
-/// out of the automatic limits, lines and bars that reach them stop at the lower
-/// edge of the plot, and markers at such points are not drawn.
+/// out of the automatic limits, lines and bars that reach them stop at the edge of the
+/// plot with the smaller limit, and markers at such points are not drawn.
 public enum AxisScale: Sendable {
   /// Equal differences take equal distances.
   case linear
@@ -74,10 +74,10 @@ struct AxesTransform: CoordinateTransform {
   func dataToPixel(x: Double, y: Double) -> (Double, Double) {
     let onLinear = linear.dataToPixel(x: x, y: y)
     if xScale == .linear && yScale == .linear { return onLinear }
-    // Non-positive values sit on the lower edge of a log axis.
+    // Non-positive values sit at the smaller limit of a log axis.
     let onLog = log.dataToPixel(
-      x: x <= 0 ? log.dataXRange.min : x,
-      y: y <= 0 ? log.dataYRange.min : y)
+      x: x <= 0 ? log.dataXRange.ordered.min : x,
+      y: y <= 0 ? log.dataYRange.ordered.min : y)
     return (
       xScale == .log ? onLog.0 : onLinear.0,
       yScale == .log ? onLog.1 : onLinear.1

@@ -22,16 +22,22 @@ import Foundation
 /// let (nice, spacing) = range.niceExpanded(targetTicks: 5)
 /// // nice ≈ DataRange(min: 1.0, max: 4.0), spacing = 0.5
 /// ```
+///
+/// The limits of an axis that runs from high to low are a range whose `min` is greater
+/// than its `max`: `min` is the limit at the left or bottom, as in the pair `(5, 2)`
+/// that matplotlib's `get_xlim` returns.
 public struct DataRange: Equatable, Sendable {
-  /// The lower bound of the range.
+  /// The lower bound of the range; for the limits of an axis, the one at the left or
+  /// bottom.
   public let min: Double
-  /// The upper bound of the range.
+  /// The upper bound of the range; for the limits of an axis, the one at the right or
+  /// top.
   public let max: Double
 
   /// Creates a range with explicit bounds.
   /// - Parameters:
   ///   - min: Lower bound.
-  ///   - max: Upper bound. Must be ≥ `min`.
+  ///   - max: Upper bound. Less than `min` only for an axis that runs from high to low.
   public init(min: Double, max: Double) {
     self.min = min
     self.max = max
@@ -39,7 +45,7 @@ public struct DataRange: Equatable, Sendable {
 
   // MARK: Computed properties
 
-  /// The difference between `max` and `min`.
+  /// The difference between `max` and `min`; negative for a range from high to low.
   public var span: Double { max - min }
 
   /// The midpoint of the range.
@@ -47,6 +53,12 @@ public struct DataRange: Equatable, Sendable {
 
   /// `true` when `min == max` (zero-span range).
   public var isEmpty: Bool { min == max }
+
+  /// The same range from low to high.
+  var ordered: DataRange { min > max ? reversed : self }
+
+  /// The same range in the other direction.
+  var reversed: DataRange { DataRange(min: max, max: min) }
 
   // MARK: Static factory
 
@@ -77,14 +89,16 @@ public struct DataRange: Equatable, Sendable {
   /// Returns the smallest range that contains both `self` and `other`.
   ///
   /// - Parameter other: The range to merge with.
-  /// - Returns: The union `DataRange`.
+  /// - Returns: The union `DataRange`, from low to high.
   public func union(with other: DataRange) -> DataRange {
-    DataRange(min: Swift.min(min, other.min), max: Swift.max(max, other.max))
+    let (a, b) = (ordered, other.ordered)
+    return DataRange(min: Swift.min(a.min, b.min), max: Swift.max(a.max, b.max))
   }
 
-  /// Returns `true` when `value` falls within `[min, max]`.
+  /// Returns `true` when `value` lies between the bounds or on one of them.
   public func contains(_ value: Double) -> Bool {
-    value >= min && value <= max
+    let range = ordered
+    return value >= range.min && value <= range.max
   }
 
   // MARK: Nice number expansion
@@ -98,6 +112,10 @@ public struct DataRange: Equatable, Sendable {
   /// - Parameter targetTicks: Approximate number of tick intervals desired.
   /// - Returns: A tuple of the nice `DataRange` and the chosen `tickSpacing`.
   public func niceExpanded(targetTicks: Int = 5) -> (range: DataRange, tickSpacing: Double) {
+    if min > max {
+      let (range, spacing) = ordered.niceExpanded(targetTicks: targetTicks)
+      return (range.reversed, spacing)
+    }
     let ticks = Swift.max(1, targetTicks)
     let rawStep = span / Double(ticks)
     let spacing = niceStep(rawStep)
@@ -130,6 +148,9 @@ public struct DataRange: Equatable, Sendable {
 // MARK: - AxisLimits
 
 /// The combined x- and y-axis ranges for a plot.
+///
+/// The range of an axis that runs from high to low has a `min` greater than its `max`;
+/// see ``DataRange``.
 ///
 /// ```swift
 /// let limits = AxisLimits(xRange: xData, yRange: yData)

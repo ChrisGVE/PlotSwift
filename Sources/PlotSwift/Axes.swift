@@ -59,18 +59,6 @@ public final class Axes {
   /// Optional y-axis label.
   public var yLabel: String?
 
-  /// Explicit x-axis limits; `nil` means auto-scale from data (shared with
-  /// ``twinx()`` axes).
-  public var xLimits: DataRange? {
-    get { twinParent?.xLimits ?? ownXLimits }
-    set {
-      if let parent = twinParent { parent.xLimits = newValue } else { ownXLimits = newValue }
-    }
-  }
-
-  /// Explicit y-axis limits; `nil` means auto-scale from data.
-  public var yLimits: DataRange?
-
   /// How x values map to positions (default: `.linear`; shared with ``twinx()`` axes).
   public var xScale: AxisScale {
     get { twinParent?.xScale ?? ownXScale }
@@ -99,6 +87,16 @@ public final class Axes {
 
   // MARK: Internal state
 
+  /// What was asked of the x-axis limits (shared with ``twinx()`` axes).
+  internal var xView: AxisView {
+    get { twinParent?.xView ?? ownXView }
+    set {
+      if let parent = twinParent { parent.xView = newValue } else { ownXView = newValue }
+    }
+  }
+  /// What was asked of the y-axis limits.
+  internal var yView = AxisView()
+
   /// The group that plot functions are adding to, if any.
   private var openGroup: ArtistGroup?
   internal var colorCycle: ColorCycle
@@ -120,7 +118,7 @@ public final class Axes {
 
   // Backing storage for the state a twin reads from its parent.
   private var ownPlotArea: PlotArea
-  private var ownXLimits: DataRange?
+  private var ownXView = AxisView()
   private var ownXScale: AxisScale = .linear
 
   // MARK: Init
@@ -144,16 +142,6 @@ public final class Axes {
   }
 
   // MARK: Configuration
-
-  /// Sets the x-axis display range explicitly.
-  public func setXLim(_ min: Double, _ max: Double) {
-    xLimits = DataRange(min: min, max: max)
-  }
-
-  /// Sets the y-axis display range explicitly.
-  public func setYLim(_ min: Double, _ max: Double) {
-    yLimits = DataRange(min: min, max: max)
-  }
 
   /// Sets the x-axis scale, e.g. `.log` for a base-10 logarithmic axis.
   public func setXScale(_ scale: AxisScale) {

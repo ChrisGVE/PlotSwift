@@ -56,6 +56,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `quiver`, `streamplot`, `eventplot`, `imshow`, `pcolormesh`, `kdeplot` with a fill and
   `scatterplot` with sizes add one `ArtistGroup`, which is hidden, removed and made
   transparent as one. Plot functions that returned nothing return what they add.
+- **Limits of one side, and direction** — `Axes.setXLim(left:right:)` and
+  `setYLim(bottom:top:)` set one limit and leave the other as it is, `setXBound` and
+  `setYBound` set limits without turning the axis round. `invertXAxis()`,
+  `invertYAxis()`, `xAxisInverted` and `yAxisInverted` turn it, and so do limits given
+  from high to low. A limit that is not a finite number throws the new `PlotError`.
 - **Limits in use** — `Axes.viewLimits` reads the limits, set or computed, and
   `Axes.dataTransform` converts between data and figure points. An artist can name
   values beyond which the automatic limits add no margin (`stickyValues`).
@@ -77,6 +82,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `setXLim` and `setYLim` show the limits that were given. They were padded by 5% and
+  rounded to ticks, and limits from high to low gave no picture.
 - `DrawingContext.currentTransform` follows `restoreState()` as well as
   `popTransform()`, as the exports do.
 - Bounds account for stroke width and translation.

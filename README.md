@@ -249,7 +249,7 @@ MarkerStyle.plus, .cross, .star, .dot
 
 - **SVG export**: A path takes the transform in force when it is started. Clip regions use the ids `clip1`, `clip2`, and so on, which repeat across documents placed inline in one HTML page.
 - **Text measurement**: Text bounding boxes are estimated from optical bounds, which can be inaccurate for some fonts and scripts. Y-label rotation is simulated via positioning rather than actual SVG/CG rotation.
-- **Logarithmic scale**: Base 10 only, without minor ticks. Zero and negative values have no position on a log axis: lines and bars stop at the lower edge of the plot, and markers are left out.
+- **Logarithmic scale**: Base 10 only, without minor ticks. Zero and negative values have no position on a log axis: lines and bars stop at the edge of the plot with the smaller limit, and markers are left out.
 - **Twin axes**: `twinx()` adds a second y-axis on the right. The y-axes of several twins on the same axes are drawn over each other, and each twin has its own legend.
 - **Animation**: Frame-by-frame only; no native video encoding. Use the PNG frame sequence with an external tool (e.g., FFmpeg) for video output.
 - **Conditional integration**: NumericSwift and ArraySwift extensions are compiled only when those packages are present; they are not testable in standalone builds.

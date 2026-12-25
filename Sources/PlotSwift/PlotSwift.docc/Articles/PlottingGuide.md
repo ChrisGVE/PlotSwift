@@ -159,12 +159,27 @@ ax.colorbar(palette: .viridis, vmin: 0, vmax: 100, orientation: .horizontal)  //
 
 ## Axis Limits
 
+Limits that you set are shown exactly. With the greater one first, the axis runs from
+high to low:
+
 ```swift
 ax.setXLim(0, 100)
-ax.setYLim(-1, 1)
+ax.setYLim(1, -1)
+ax.yLimits = nil          // automatic again, still from high to low
 ```
 
-Pass `nil` (the default) to restore auto-scaling for that axis.
+Set one side alone, and the other goes on following the data. `setXBound` and
+`setYBound` set limits without changing the direction:
+
+```swift
+try ax.setXLim(left: 0)
+try ax.setYBound(lower: -2)
+ax.invertXAxis()
+ax.yAxisInverted = false
+```
+
+``Axes/viewLimits`` reads the limits in use. A call that cannot use an argument, such as a
+limit that is not a finite number, throws a ``PlotError``.
 
 ## Logarithmic Axes
 

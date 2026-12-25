@@ -63,12 +63,19 @@ public final class ReferenceLine: Artist, Equatable {
     area.context.setStrokeColor(color)
     area.context.setStrokeWidth(lineWidth)
     area.context.setStrokeStyle(lineStyle)
-    let (x, y) = (area.limits.xRange, area.limits.yRange)
+    // From edge to edge, so that the dashes start at the same end when an axis is
+    // inverted. The other coordinate of the point is not used.
     switch axis {
     case .horizontal(let height):
-      area.context.addLines([area.point(x.min, height), area.point(x.max, height)])
+      let y = area.point(0, height).y
+      area.context.addLines([
+        CGPoint(x: area.rect.minX, y: y), CGPoint(x: area.rect.maxX, y: y),
+      ])
     case .vertical(let position):
-      area.context.addLines([area.point(position, y.min), area.point(position, y.max)])
+      let x = area.point(position, 0).x
+      area.context.addLines([
+        CGPoint(x: x, y: area.rect.maxY), CGPoint(x: x, y: area.rect.minY),
+      ])
     }
     area.context.strokePath()
   }
